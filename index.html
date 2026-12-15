@@ -1220,22 +1220,22 @@
         {
           section: '',
           beats: [
-            n({ 2: '14' }, { chord: 'F#m7', vibrato: true, tip: 'Hold G:14, then fret G:16 + B:17 on the "&" of 4 and bend ONLY B:17 up a full step.' }),
+            n({ 2: '14' }, { chord: 'F#m7', vibrato: true, tip: 'Hold G:14 (3.5 beats), then on "&" of 4 anchor B:17 with pinky and bend G:16 UP a full step (to C#5) with ring+middle!' }),
             r(), r(), r(), r(), r(), r(),
-            n({ 1: '17', 2: '16' }, { bend: 'full', accent: true }),
+            n({ 1: '17', 2: '16' }, { bend: 'full', accent: true, tip: 'Oblique double-stop bend: hold B:17 steady with pinky while bending G:16 up a full step (B→C#) with ring+middle.' }),
           ]
         },
         // Bar 115: B7 (Fast Lick & Bends)
         {
           section: 'Fast Lick & High Bends (Bars 115–119)',
           beats: [
-            n({ 1: '17' }, { chord: 'B7', tip: 'Fastest bar: release into B:17, hit G:16 bend-release-pull-off to 14 → D:16, then jump to e:17 full bends.' }),
-            n({ 2: '16' }, { bend: 'full', po: true }),
+            r(),
+            n({ 1: '17' }, { chord: 'B7', tip: 'Bar 114 double-stop ties into beat 1; pick B:17 on "&" of 1, then 16th-note G:16 bend-release pull-off to 14 → D:16, then e:17b.' }),
+            n({ 2: '16' }, { bend: 'full', po: true, tip: 'Bend G:16 up a full step, release to 16, pull off to 14' }),
             n({ 2: '14' }),
             n({ 3: '16' }),
             n({ 0: '17' }, { bend: 'full', accent: true }),
             n({ 0: '17' }),
-            r(),
             n({ 0: '17' }, { bend: 'full', accent: true }),
           ]
         },
@@ -1243,9 +1243,8 @@
         {
           section: '',
           beats: [
-            n({ 0: '17' }, { chord: 'DM7', bend: 'r', tip: 'Let bent e:17 settle into singing e:17 with vibrato, then bend up again on "&" of 4.' }),
-            r(), r(),
-            n({ 0: '17' }, { vibrato: true }),
+            r(), r(), r(),
+            n({ 0: '17' }, { chord: 'DM7', vibrato: true, tip: 'Tied from Bar 115 bend; strike e:17 on "&" of 2 with wide vibrato, then bend e:17 up on "&" of 4.' }),
             r(), r(), r(),
             n({ 0: '17' }, { bend: 'full', accent: true }),
           ]
@@ -1255,10 +1254,10 @@
           section: '',
           beats: [
             r(),
-            n({ 1: '17' }, { chord: 'E', vibrato: true, tip: 'Drop cleanly from tied e:17 bend down to B:17 with vibrato, then launch back to e:17b → 17.' }),
+            n({ 1: '17' }, { chord: 'E', vibrato: true, tip: 'Tied into beat 1, drop to B:17 on "&" of 1 with vibrato, then e:17 full bend → e:17 with vibrato on beat 4.' }),
             r(), r(), r(), r(),
             n({ 0: '17' }, { bend: 'full', accent: true }),
-            n({ 0: '17' }),
+            n({ 0: '17' }, { vibrato: true }),
           ]
         },
         // Bar 118: F#m7
@@ -1266,7 +1265,7 @@
           section: '',
           beats: [
             r(),
-            n({ 0: '19' }, { chord: 'F#m7', bend: 'full', accent: true, tip: 'Back up ring finger with index + middle for both 19b and 21b bends on high e.' }),
+            n({ 0: '19' }, { chord: 'F#m7', bend: 'full', accent: true, tip: 'Back up ring finger with index+middle for both e:19b→19 (vibrato) and e:21b→21 (vibrato).' }),
             n({ 0: '19' }, { vibrato: true }),
             r(), r(),
             n({ 0: '21' }, { bend: 'full', accent: true }),
@@ -1279,7 +1278,7 @@
           section: '',
           beats: [
             r(),
-            n({ 0: '19' }, { chord: 'B7', vibrato: true, tip: 'Step down high e (21 → 19 → 17 → 16 → 17\\) with dramatic downward slide out into octaves.' }),
+            n({ 0: '19' }, { chord: 'B7', vibrato: true, tip: 'Step down high e (tied 21 → 19~ → 17~ → 16 → 17\\) with a dramatic slide down into the octave tremolo.' }),
             r(),
             n({ 0: '17' }, { vibrato: true }),
             r(),
@@ -1292,27 +1291,27 @@
         {
           section: 'Octave Tremolo Climax & Ring-Out (Bars 120–125)',
           beats: [
-            n({ 1: '12', 2: 'x', 3: '9' }, { chord: 'DM7', accent: true, tip: 'D + B string octaves (mute G with underside of index). Fast 32nd tremolo picking!' }),
-            n({ 1: '12', 2: 'x', 3: '9' }), n({ 1: '12', 2: 'x', 3: '9' }), n({ 1: '12', 2: 'x', 3: '9' }),
-            n({ 1: '14', 2: 'x', 3: '11' }, { accent: true }),
-            n({ 1: '14', 2: 'x', 3: '11' }), n({ 1: '14', 2: 'x', 3: '11' }), n({ 1: '14', 2: 'x', 3: '11' }),
+            n({ 1: '12', 3: '9' }, { chord: 'DM7', accent: true, tip: 'D + B string octaves (mute G with underside of index). Fast 32nd tremolo picking!' }),
+            n({ 1: '12', 3: '9' }), n({ 1: '12', 3: '9' }), n({ 1: '12', 3: '9' }),
+            n({ 1: '14', 3: '11' }, { accent: true }),
+            n({ 1: '14', 3: '11' }), n({ 1: '14', 3: '11' }), n({ 1: '14', 3: '11' }),
           ]
         },
         // Bar 121: E Octave Climb
         {
           section: '',
           beats: [
-            n({ 1: '16', 2: 'x', 3: '13' }, { chord: 'E', accent: true, tip: 'Keep the exact same 3-fret octave shape sliding up to D:13/B:16 then D:14/B:17.' }),
-            n({ 1: '16', 2: 'x', 3: '13' }), n({ 1: '16', 2: 'x', 3: '13' }), n({ 1: '16', 2: 'x', 3: '13' }),
-            n({ 1: '17', 2: 'x', 3: '14' }, { accent: true }),
-            n({ 1: '17', 2: 'x', 3: '14' }), n({ 1: '17', 2: 'x', 3: '14' }), n({ 1: '17', 2: 'x', 3: '14' }),
+            n({ 1: '16', 3: '13' }, { chord: 'E', accent: true, tip: 'Keep the exact same 3-fret octave shape sliding up to D:13/B:16 then D:14/B:17.' }),
+            n({ 1: '16', 3: '13' }), n({ 1: '16', 3: '13' }), n({ 1: '16', 3: '13' }),
+            n({ 1: '17', 3: '14' }, { accent: true }),
+            n({ 1: '17', 3: '14' }), n({ 1: '17', 3: '14' }), n({ 1: '17', 3: '14' }),
           ]
         },
         // Bar 122: F#sus4 Peak Build
         {
           section: '',
           beats: Array.from({ length: 8 }, (_, i) =>
-            n({ 1: '19', 2: 'x', 3: '16' }, {
+            n({ 1: '19', 3: '16' }, {
               ...(i === 0 ? { chord: 'F#sus4', accent: true, tip: 'Full-bar tremolo on F# octaves (D:16 + B:19). Keep wrist loose.' } : {})
             })
           )
@@ -1321,7 +1320,7 @@
         {
           section: '',
           beats: Array.from({ length: 8 }, (_, i) =>
-            n({ 1: '21', 2: 'x', 3: '18' }, {
+            n({ 1: '21', 3: '18' }, {
               ...(i === 0 ? { chord: 'F#', accent: true, tip: 'Full-bar tremolo on G# octaves (D:18 + B:21) — peak intensity of the solo!' } : {})
             })
           )
@@ -1330,7 +1329,7 @@
         {
           section: '',
           beats: [
-            n({ 1: '21', 2: 'x', 3: '18' }, { chord: 'F#', accent: true, vibrato: true, tip: 'Strike the G# octave (D:18 + B:21) once cleanly and let it sustain through Bar 125.' }),
+            n({ 1: '21', 3: '18' }, { chord: 'F#', accent: true, vibrato: true, tip: 'Strike the G# octave (D:18 + B:21) once cleanly and let it sustain through Bar 125.' }),
             r(), r(), r(), r(), r(), r(), r(),
           ]
         },
@@ -1343,14 +1342,15 @@
 
       return {
         id: 'kawaki-wo-ameku-solo',
+        rev: 2,
         title: 'Kawaki wo Ameku — Guitar Solo',
         artist: 'Minami (Bars 107–125)',
         startBarNum: 107,
-        youtubeUrl: '',
+        youtubeUrl: 'https://www.youtube.com/watch?v=lJt_ztGO_ZA',
         timestamps: [
-          { time: '3:21', seconds: 201, label: 'Lead-In' },
+          { time: '3:20', seconds: 200, label: 'Lead-In' },
           { time: '3:29', seconds: 209, label: 'High Reach' },
-          { time: '3:37', seconds: 217, label: 'Fast Bends' },
+          { time: '3:35', seconds: 215, label: 'Bar 114 Bend' },
           { time: '3:46', seconds: 226, label: 'Octave Tremolo' },
         ],
         bpm: 129,
@@ -1360,7 +1360,7 @@
         key: 'E Major / C# Minor',
         difficulty: 'Advanced',
         chords: ['Esus4', 'E', 'DM7', 'F#m7', 'B7', 'F#sus4', 'F#'],
-        notes: 'Bars 107–125 (3:21–3:56), Standard Tuning E A D G B e, Capo Off, 129 BPM. Practice Bar 112 (16h17p16 flourish) and Bar 115 (16b↓p14 → D:16 → e:17b) at 75% speed before bringing it up to full tempo.',
+        notes: 'Verified against the YouTube cover tabs (Bars 107–125, 3:20–3:56, 129 BPM, Standard Tuning). Bar 114 key technique: hold B:17 steady with your pinky while bending G:16 UP a full step (B→C#) with your ring+middle fingers, then let it tie into Bar 115!',
         measures,
       };
     }
@@ -1401,12 +1401,15 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            // Merge any newly added built-in tabs without overwriting user's saved library
-            const existingIds = new Set(parsed.map(t => t.id));
+            // Merge or upgrade built-in tabs without overwriting user's custom library
             let changed = false;
             DEMO_TABS.forEach(dt => {
-              if (!existingIds.has(dt.id)) {
+              const idx = parsed.findIndex(t => t.id === dt.id);
+              if (idx === -1) {
                 parsed.push(JSON.parse(JSON.stringify(dt)));
+                changed = true;
+              } else if ((dt.rev || 0) > (parsed[idx].rev || 0)) {
+                parsed[idx] = JSON.parse(JSON.stringify(dt));
                 changed = true;
               }
             });
