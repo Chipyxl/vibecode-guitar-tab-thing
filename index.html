@@ -1,0 +1,2763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fretboard — Guitar Tab Studio & Metronome</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    /* Easy-on-the-eyes Warm Espresso, Sage Mint & Sand Gold Palette (Default) */
+    body[data-palette="warm-dark"] {
+      --background: #141413;
+      --card: #1d1c1a;
+      --sidebar: #181715;
+      --border: #2f2d29;
+      --card-border: #2f2d29;
+      --foreground: #ece9e2;
+      --muted-foreground: #969188;
+      --placeholder: #6e6a63;
+      --primary: #8ab49c;
+      --primary-foreground: #141a17;
+      --secondary: #282623;
+      --secondary-foreground: #dfdacf;
+      --accent: #d9ae7e;
+      --link: #8ab49c;
+      --success: #8ab49c;
+      --warning: #d9ae7e;
+      --error: #d18a8a;
+      --chart-1: #8ab49c;
+      --chart-2: #d9ae7e;
+      --chart-3: #c49b76;
+      --chart-4: #a899b8;
+    }
+
+    /* Easy-on-the-eyes Warm Paper Light Palette */
+    body[data-palette="warm-paper"] {
+      --background: #f4f1ea;
+      --card: #faf8f3;
+      --sidebar: #efeae0;
+      --border: #dcd6c9;
+      --card-border: #dcd6c9;
+      --foreground: #2a2825;
+      --muted-foreground: #6b675f;
+      --placeholder: #8f8b82;
+      --primary: #4c7c63;
+      --primary-foreground: #faf8f3;
+      --secondary: #e8e3d8;
+      --secondary-foreground: #322f2b;
+      --accent: #b0804c;
+      --link: #4c7c63;
+      --success: #4c7c63;
+      --warning: #b0804c;
+      --error: #b56565;
+      --chart-1: #4c7c63;
+      --chart-2: #b0804c;
+      --chart-3: #9e6f44;
+      --chart-4: #7a6b8f;
+    }
+
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 999px;
+    }
+
+    .tab-font {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .beat-col {
+      transition: background-color 0.08s ease, box-shadow 0.08s ease;
+    }
+    .beat-col:hover {
+      background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+    }
+    .beat-col.active-beat {
+      background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+      box-shadow: inset 0 -2px 0 var(--primary);
+    }
+    .beat-col.selected-beat {
+      outline: 1.5px solid var(--primary);
+      outline-offset: -1.5px;
+      border-radius: 4px;
+    }
+    .beat-col.tech-highlight {
+      background-color: color-mix(in srgb, var(--warning) 20%, transparent);
+    }
+
+    .measure-card {
+      scroll-margin-top: 120px;
+    }
+    .measure-card.loop-in-range {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+
+    .note-pill {
+      line-height: 1;
+      transition: transform 0.08s ease;
+    }
+    .beat-col.active-beat .note-pill {
+      transform: scale(1.1);
+    }
+
+    .beat-led {
+      transition: transform 0.06s ease, background-color 0.06s ease;
+    }
+    .beat-led.lit {
+      transform: scale(1.22);
+    }
+
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+  </style>
+</head>
+<body data-palette="warm-dark" class="bg-[var(--background)] text-[var(--foreground)] min-h-screen flex flex-col">
+
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--border)] px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="btn-toggle-sidebar" class="md:hidden p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--foreground)]" title="Toggle Tab Library" aria-label="Toggle Tab Library">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="w-7 h-7 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0 font-bold text-xs tab-font">
+        6S
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate leading-tight">Fretboard Tab Studio</h1>
+        <p class="text-xs text-[var(--muted-foreground)] hidden sm:block leading-tight">YouTube tab library, articulation inspector &amp; precision metronome</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="btn-theme-toggle" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium flex items-center gap-1.5 transition-colors" title="Switch between Warm Dark and Warm Paper">
+        <span id="theme-label">Warm Paper</span>
+      </button>
+      <button id="btn-edit-mode" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium flex items-center gap-1.5 transition-colors">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+        <span id="edit-mode-label">Edit Tab</span>
+      </button>
+      <button id="btn-add-tab" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-medium flex items-center gap-1.5 transition-opacity">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span>Add Tab</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex min-h-0 relative">
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-black/40 z-30 hidden md:hidden"></div>
+
+    <!-- Left Sidebar: Tab Library -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 shrink-0 bg-[var(--sidebar,var(--card))] border-r border-[var(--border)] flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200">
+      <div class="p-3 border-b border-[var(--border)] space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">My Tabs (<span id="lib-count">0</span>)</span>
+          <div class="flex items-center gap-1">
+            <button id="btn-export-lib" class="p-1 rounded hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]" title="Export Library JSON">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            </button>
+            <label class="p-1 rounded hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer" title="Import Library JSON">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              <input id="input-import-lib" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="btn-close-sidebar" class="md:hidden p-1 rounded hover:bg-[var(--secondary)] text-[var(--muted-foreground)]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="relative">
+          <input id="search-tabs" type="text" placeholder="Search songs, artists, tunings..." class="w-full pl-7 pr-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder,var(--muted-foreground))] focus:outline-none focus:border-[var(--primary)]" />
+          <svg class="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--muted-foreground)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+      </div>
+
+      <div id="tab-list" class="flex-1 overflow-y-auto p-2 space-y-1.5">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="p-3 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)] flex items-center justify-between">
+        <span>Saved locally in browser</span>
+        <button id="btn-reset-demos" class="text-[var(--link,var(--primary))] hover:underline">Reset Demos</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 flex flex-col overflow-y-auto">
+
+      <!-- Song Meta & YouTube Source Bar -->
+      <section class="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--card)]">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="min-w-0 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="song-title" class="text-lg sm:text-xl font-bold tracking-tight truncate">—</h2>
+              <span id="song-tuning-badge" class="px-2 py-0.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] tab-font">Standard (E A D G B E)</span>
+              <span id="song-capo-badge" class="hidden px-2 py-0.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">Capo 0</span>
+              <span id="song-difficulty-badge" class="px-2 py-0.5 rounded-md text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)]">Intermediate</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">
+              <span id="song-artist" class="font-medium text-[var(--foreground)]">—</span>
+              <span>•</span>
+              <span id="song-key">Key: A</span>
+              <span>•</span>
+              <span id="song-measures-count">0 measures</span>
+            </div>
+          </div>
+
+          <!-- YouTube Source Card -->
+          <div id="yt-card" class="flex flex-wrap items-center gap-2.5 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs shrink-0">
+            <div class="w-8 h-6 rounded-md bg-[var(--error)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            </div>
+            <div class="min-w-0">
+              <div class="font-medium text-[var(--foreground)] truncate max-w-[200px]" id="yt-label">YouTube Reference</div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-0.5" id="yt-timestamps">
+                <!-- Timestamp chips -->
+              </div>
+            </div>
+            <a id="yt-open-link" href="#" target="_blank" rel="noopener noreferrer" class="ml-auto px-2.5 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 font-medium whitespace-nowrap">
+              Open Video ↗
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Precision Metronome & Playback Transport Bar -->
+      <section class="sticky top-0 z-20 px-4 sm:px-5 py-3 bg-[var(--card)]/95 backdrop-blur border-b border-[var(--border)]">
+        <div class="flex flex-wrap items-center gap-3 justify-between">
+
+          <!-- Transport Controls -->
+          <div class="flex items-center gap-2">
+            <button id="btn-play" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-semibold flex items-center gap-1.5 min-w-[84px] justify-center" title="Play / Pause (Space)">
+              <svg id="icon-play" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="icon-pause" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <span id="play-label">Play</span>
+            </button>
+            <button id="btn-stop" class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-[var(--foreground)]" title="Stop & Rewind">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+            </button>
+
+            <!-- Beat LEDs -->
+            <div id="beat-leds" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" title="Metronome Beat Indicator">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- BPM & Tap Tempo -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-1.5 bg-[var(--background)] border border-[var(--border)] rounded-lg px-2 py-1">
+              <button id="btn-bpm-down" class="w-5 h-5 rounded hover:bg-[var(--secondary)] flex items-center justify-center text-xs font-bold">−</button>
+              <div class="flex items-baseline gap-1 px-1">
+                <span id="bpm-display" class="text-sm font-bold tab-font tabular-nums w-8 text-center">92</span>
+                <span class="text-xs text-[var(--muted-foreground)]">BPM</span>
+              </div>
+              <button id="btn-bpm-up" class="w-5 h-5 rounded hover:bg-[var(--secondary)] flex items-center justify-center text-xs font-bold">+</button>
+              <input id="bpm-slider" type="range" min="40" max="220" value="92" class="w-20 sm:w-24 hidden sm:block" />
+            </div>
+
+            <button id="btn-tap-tempo" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium">
+              Tap
+            </button>
+
+            <!-- Speed Multiplier -->
+            <select id="select-speed" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs font-medium" title="Practice Speed">
+              <option value="0.5">50%</option>
+              <option value="0.75">75%</option>
+              <option value="0.85">85%</option>
+              <option value="1" selected>100%</option>
+              <option value="1.15">115%</option>
+            </select>
+
+            <!-- Subdivision -->
+            <select id="select-subdiv" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs font-medium" title="Metronome Subdivision">
+              <option value="1">♩ 1/4</option>
+              <option value="2" selected>♪ 1/8</option>
+              <option value="3">♪♪♪ Triplet</option>
+              <option value="4">♬ 1/16</option>
+            </select>
+          </div>
+
+          <!-- Audio Toggles & Loop -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-toggle-click" class="px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1 transition-colors" data-active="true" title="Toggle Metronome Click">
+              <span class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
+              <span>Click</span>
+            </button>
+            <button id="btn-toggle-guitar" class="px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1 transition-colors" data-active="true" title="Toggle Guitar Synth Playback">
+              <span class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
+              <span>Guitar</span>
+            </button>
+            <button id="btn-toggle-countin" class="px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1 transition-colors" data-active="false" title="1-Bar Count-in">
+              <span>Count-in</span>
+            </button>
+            <button id="btn-toggle-loop" class="px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1 transition-colors" data-active="false" title="Loop Selected Measures">
+              <span>Loop</span>
+              <span id="loop-range-label" class="hidden tab-font text-[var(--primary)]"></span>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Main Body Content -->
+      <div class="p-4 sm:p-5 space-y-5 max-w-6xl w-full mx-auto">
+
+        <!-- Chord Voicings Strip -->
+        <section id="chords-section" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Chords in this Tab</h3>
+              <span class="text-xs text-[var(--muted-foreground)]">— click any chord to strum</span>
+            </div>
+            <button id="btn-toggle-chords" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Hide</button>
+          </div>
+          <div id="chord-diagrams" class="flex gap-3 overflow-x-auto pb-1">
+            <!-- Populated with SVG chord boxes -->
+          </div>
+        </section>
+
+        <!-- Technique Legend & Articulation Filter + Live Inspector -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Interactive Technique Legend -->
+          <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Articulations & Techniques</h3>
+              <span class="text-xs text-[var(--muted-foreground)]">Click to highlight in tab</span>
+            </div>
+            <div id="tech-legend" class="flex flex-wrap gap-1.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Selected Beat / Note Detail Inspector -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-1.5">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Beat Inspector</h3>
+              <span id="inspector-pos" class="text-xs tab-font text-[var(--muted-foreground)]">Click any beat</span>
+            </div>
+            <div id="inspector-body" class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Select a beat in the tablature below to inspect exact string pitches, bend targets, accents, chord voicings, or edit frets.
+            </div>
+          </div>
+        </section>
+
+        <!-- Inline Edit Toolbar (visible only in Edit Mode) -->
+        <section id="edit-toolbar" class="hidden bg-[var(--card)] border border-[var(--primary)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">EDIT MODE</span>
+              <span class="text-xs text-[var(--muted-foreground)]">Click any beat column in the tab below to edit its notes, chord, bend, accent, or articulation.</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-add-measure" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium">+ Add Measure</button>
+              <button id="btn-edit-meta" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium">Song Info & YouTube</button>
+              <button id="btn-delete-song" class="px-2.5 py-1 rounded-lg border border-[var(--error)] text-[var(--error)] hover:bg-[var(--error)] hover:text-[var(--primary-foreground)] text-xs font-medium transition-colors">Delete Tab</button>
+            </div>
+          </div>
+
+          <!-- Active Beat Editor Form -->
+          <div id="beat-editor-panel" class="hidden pt-3 border-t border-[var(--border)] grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold" id="editor-beat-title">Editing M1 • Beat 1</span>
+                <button id="btn-clear-beat" class="text-xs text-[var(--error)] hover:underline">Clear Beat</button>
+              </div>
+              <div class="grid grid-cols-6 gap-1.5" id="editor-strings-grid">
+                <!-- 6 string fret inputs -->
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              <div class="grid grid-cols-2 gap-2">
+                <label class="text-xs space-y-1">
+                  <span class="text-[var(--muted-foreground)] block">Chord Label</span>
+                  <input id="ed-chord" type="text" placeholder="e.g. A7, Am9" class="w-full px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs tab-font" />
+                </label>
+                <label class="text-xs space-y-1">
+                  <span class="text-[var(--muted-foreground)] block">Bend Amount</span>
+                  <select id="ed-bend" class="w-full px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs">
+                    <option value="">None</option>
+                    <option value="¼">¼ (Quarter)</option>
+                    <option value="½">½ (Half Step)</option>
+                    <option value="full">Full (Whole Step)</option>
+                    <option value="1½">1½ (Step & Half)</option>
+                    <option value="pb">Pre-bend (pb)</option>
+                    <option value="r">Release (r)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <label class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer">
+                  <input id="ed-accent" type="checkbox" class="accent-[var(--primary)]" /> Accent (&gt;)
+                </label>
+                <label class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer">
+                  <input id="ed-vibrato" type="checkbox" class="accent-[var(--primary)]" /> Vibrato (~)
+                </label>
+                <label class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer">
+                  <input id="ed-pm" type="checkbox" class="accent-[var(--primary)]" /> Palm Mute (PM)
+                </label>
+                <label class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer">
+                  <input id="ed-ho" type="checkbox" class="accent-[var(--primary)]" /> Hammer-on (h)
+                </label>
+                <label class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer">
+                  <input id="ed-po" type="checkbox" class="accent-[var(--primary)]" /> Pull-off (p)
+                </label>
+                <label class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer">
+                  <input id="ed-slide-up" type="checkbox" class="accent-[var(--primary)]" /> Slide Up (/)
+                </label>
+                <label class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer">
+                  <input id="ed-slide-down" type="checkbox" class="accent-[var(--primary)]" /> Slide Down (\)
+                </label>
+                <label class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer">
+                  <input id="ed-harmonic" type="checkbox" class="accent-[var(--primary)]" /> Harmonic (&lt;&gt;)
+                </label>
+              </div>
+              <label class="text-xs block space-y-1">
+                <span class="text-[var(--muted-foreground)] block">Beat Note / Tip</span>
+                <input id="ed-note-tip" type="text" placeholder="e.g. Use ring finger supported by middle finger for smooth bend" class="w-full px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs" />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Interactive 6-String Tablature Canvas -->
+        <section class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Tablature</h3>
+            <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>Tip: Click any measure number to set loop start/end</span>
+            </div>
+          </div>
+
+          <div id="section-jump-bar" class="hidden flex items-center gap-1.5 overflow-x-auto pb-1">
+            <!-- Populated with section jump pills -->
+          </div>
+
+          <div id="tab-measures-container" class="space-y-4">
+            <!-- Rendered Measures -->
+          </div>
+        </section>
+
+        <!-- Performance Notes -->
+        <section id="song-notes-section" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] mb-1.5">Practice & Performance Notes</h3>
+          <p id="song-notes" class="text-xs text-[var(--foreground)] leading-relaxed whitespace-pre-line"></p>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Add / Import Tab Modal -->
+  <div id="modal-add-tab" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+        <div>
+          <h2 id="modal-title" class="text-base font-bold">Add New Guitar Tab</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Paste a YouTube link and ASCII tab — we'll convert bends, chords, accents &amp; techniques automatically.</p>
+        </div>
+        <button id="btn-close-modal" class="p-1.5 rounded-lg hover:bg-[var(--secondary)] text-[var(--muted-foreground)]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="form-add-tab" class="p-5 overflow-y-auto space-y-4 text-xs">
+        <input type="hidden" id="f-edit-id" value="" />
+
+        <!-- YouTube URL -->
+        <div class="space-y-1">
+          <label class="font-semibold text-[var(--foreground)] flex items-center justify-between">
+            <span>YouTube Video URL</span>
+            <span id="yt-url-status" class="font-normal text-[var(--muted-foreground)]">Optional — links video &amp; timestamps</span>
+          </label>
+          <input id="f-yt-url" type="url" placeholder="https://www.youtube.com/watch?v=..." class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="space-y-1">
+            <span class="font-semibold block">Song Title *</span>
+            <input id="f-title" type="text" required placeholder="e.g. Little Wing Intro" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          </label>
+          <label class="space-y-1">
+            <span class="font-semibold block">Artist / YouTube Channel</span>
+            <input id="f-artist" type="text" placeholder="e.g. Jimi Hendrix / Marty Music" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <label class="space-y-1">
+            <span class="font-semibold block">BPM</span>
+            <input id="f-bpm" type="number" min="40" max="240" value="96" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] tab-font" />
+          </label>
+          <label class="space-y-1">
+            <span class="font-semibold block">Time Sig</span>
+            <select id="f-timesig" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="4/4">4/4</option>
+              <option value="3/4">3/4</option>
+              <option value="6/8">6/8</option>
+              <option value="5/4">5/4</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="font-semibold block">Tuning</span>
+            <select id="f-tuning" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="E A D G B E">Standard (E A D G B E)</option>
+              <option value="D A D G B E">Drop D (D A D G B E)</option>
+              <option value="Eb Ab Db Gb Bb Eb">Half-Step Down (Eb)</option>
+              <option value="D G C F A D">D Standard</option>
+              <option value="D A D G A D">DADGAD</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="font-semibold block">Difficulty</span>
+            <select id="f-difficulty" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate" selected>Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="space-y-1">
+            <span class="font-semibold block">Chords Used (comma separated)</span>
+            <input id="f-chords" type="text" placeholder="e.g. Am, G, F, E7" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          </label>
+          <label class="space-y-1">
+            <span class="font-semibold block">YouTube Section Timestamps</span>
+            <input id="f-timestamps" type="text" placeholder="e.g. 0:12 Intro, 0:45 Main Riff, 1:20 Solo" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          </label>
+        </div>
+
+        <!-- ASCII Tab Importer -->
+        <div id="ascii-import-block" class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="font-semibold">Paste ASCII Tab (auto-converted to interactive UI)</label>
+            <button type="button" id="btn-insert-sample-ascii" class="text-[var(--link,var(--primary))] hover:underline">Insert Example ASCII</button>
+          </div>
+          <textarea id="f-ascii" rows="7" placeholder="e|---5---8b10~---8p5-------|&#10;B|---5---------------8b10--|&#10;G|---5---------------------|&#10;D|---7---------------------|&#10;A|-------------------------|&#10;E|-------------------------|" class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] tab-font text-xs leading-relaxed focus:outline-none focus:border-[var(--primary)]"></textarea>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Supports: <code class="tab-font">b</code> bend, <code class="tab-font">r</code> release, <code class="tab-font">h</code> hammer-on, <code class="tab-font">p</code> pull-off, <code class="tab-font">/</code> <code class="tab-font">\</code> slides, <code class="tab-font">~</code> vibrato, <code class="tab-font">&gt;</code> accent, <code class="tab-font">x</code> dead note, <code class="tab-font">&lt;12&gt;</code> harmonic, <code class="tab-font">|</code> barlines. Leave blank to start with empty editable measures.
+          </p>
+        </div>
+
+        <label class="space-y-1 block">
+          <span class="font-semibold block">Practice Notes</span>
+          <textarea id="f-notes" rows="2" placeholder="Tone settings, picking direction, tricky bends..." class="w-full p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs"></textarea>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button type="button" id="btn-cancel-modal" class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-semibold">Save Tab</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CHORD VOICING DICTIONARY & MUSIC THEORY
+    // =========================================================================
+    const CHORD_LIBRARY = {
+      'E5':     { frets: [-1, 7, 9, 9, -1, -1], fingers: ['', '1', '3', '4', '', ''], baseFret: 7 },
+      'A5':     { frets: [5, 7, 7, -1, -1, -1], fingers: ['1', '3', '4', '', '', ''], baseFret: 5 },
+      'B5':     { frets: [7, 9, 9, -1, -1, -1], fingers: ['1', '3', '4', '', '', ''], baseFret: 7 },
+      'C#5':    { frets: [-1, 4, 6, 6, -1, -1], fingers: ['', '1', '3', '4', '', ''], baseFret: 4 },
+      'F#5':    { frets: [2, 4, 4, -1, -1, -1], fingers: ['1', '3', '4', '', '', ''], baseFret: 2 },
+      'G#5':    { frets: [4, 6, 6, -1, -1, -1], fingers: ['1', '3', '4', '', '', ''], baseFret: 4 },
+      'A#5':    { frets: [6, 8, 8, -1, -1, -1], fingers: ['1', '3', '4', '', '', ''], baseFret: 6 },
+      'G5':     { frets: [3, 5, 5, -1, -1, -1], fingers: ['1', '3', '4', '', '', ''], baseFret: 3 },
+      'A':      { frets: [5, 7, 7, 6, 5, 5], fingers: ['1', '3', '4', '2', '1', '1'], baseFret: 5 },
+      'G#m':    { frets: [4, 6, 6, 4, 4, 4], fingers: ['1', '3', '4', '1', '1', '1'], baseFret: 4 },
+      'E/G#':   { frets: [4, -1, 6, 4, 5, 4], fingers: ['1', '', '4', '1', '2', '1'], baseFret: 4 },
+      'F#m':    { frets: [2, 4, 4, 2, 2, 2], fingers: ['1', '3', '4', '1', '1', '1'], baseFret: 2 },
+      'B':      { frets: [7, 9, 9, 8, 7, 7], fingers: ['1', '3', '4', '2', '1', '1'], baseFret: 7 },
+      'E':      { frets: [0, 2, 2, 1, 0, 0], fingers: ['', '2', '3', '1', '', ''], baseFret: 1 },
+      'Esus4':  { frets: [-1, 7, 9, 9, 10, -1], fingers: ['', '1', '2', '3', '4', ''], baseFret: 7 },
+      'C#':     { frets: [9, 11, 11, 10, 9, 9], fingers: ['1', '3', '4', '2', '1', '1'], baseFret: 9 },
+      'A#m':    { frets: [6, 8, 8, 6, 6, 6], fingers: ['1', '3', '4', '1', '1', '1'], baseFret: 6 },
+      'Cdim7':  { frets: [-1, 3, 4, 2, 4, -1], fingers: ['', '2', '3', '1', '4', ''], baseFret: 2 },
+      'C#m7':   { frets: [-1, 4, 6, 4, 5, 4], fingers: ['', '1', '3', '1', '2', '1'], baseFret: 4 },
+      'C#m':    { frets: [-1, 4, 6, 6, 5, 4], fingers: ['', '1', '3', '4', '2', '1'], baseFret: 4 },
+      'E7':     { frets: [0, 2, 0, 1, 0, 0], fingers: ['', '2', '', '1', '', ''], baseFret: 1 },
+      'G#m7/A': { frets: [-1, 0, 4, 4, 4, -1], fingers: ['', '', '1', '2', '3', ''], baseFret: 4 },
+      'Am':     { frets: [-1, 0, 2, 2, 1, 0], fingers: ['', '', '2', '3', '1', ''], baseFret: 1 },
+      'G':      { frets: [3, 2, 0, 0, 0, 3], fingers: ['2', '1', '', '', '', '3'], baseFret: 1 },
+      'C':      { frets: [-1, 3, 2, 0, 1, 0], fingers: ['', '3', '2', '', '1', ''], baseFret: 1 },
+      'D':      { frets: [-1, -1, 0, 2, 3, 2], fingers: ['', '', '', '1', '3', '2'], baseFret: 1 },
+      'Em':     { frets: [0, 2, 2, 0, 0, 0], fingers: ['', '2', '3', '', '', ''], baseFret: 1 },
+      'F':      { frets: [1, 3, 3, 2, 1, 1], fingers: ['1', '3', '4', '2', '1', '1'], baseFret: 1 },
+      'Dm':     { frets: [-1, -1, 0, 2, 3, 1], fingers: ['', '', '', '2', '3', '1'], baseFret: 1 },
+    };
+
+    const TUNING_MIDI = {
+      'E A D G B E':       [64, 59, 55, 50, 45, 40], // high e (idx 0) -> low E (idx 5)
+      'D A D G B E':       [64, 59, 55, 50, 45, 38],
+      'Eb Ab Db Gb Bb Eb': [63, 58, 54, 49, 44, 39],
+      'D G C F A D':       [62, 57, 53, 48, 43, 38],
+      'D A D G A D':       [62, 57, 55, 50, 45, 38],
+    };
+
+    const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    function midiToNoteName(midi) {
+      return NOTE_NAMES[midi % 12] + (Math.floor(midi / 12) - 1);
+    }
+
+    const TECHNIQUES = [
+      { key: 'bend',     symbol: '↗ b',  label: 'Bend',       desc: 'Push string up to raise pitch (½, full, 1½, pb, r)' },
+      { key: 'accent',   symbol: '>',    label: 'Accent',     desc: 'Pick with stronger attack & dynamic emphasis' },
+      { key: 'vibrato',  symbol: '~~~',  label: 'Vibrato',    desc: 'Rhythmic pitch oscillation with fretting finger' },
+      { key: 'pm',       symbol: 'P.M.', label: 'Palm Mute',  desc: 'Rest picking palm lightly on bridge saddles' },
+      { key: 'ho',       symbol: 'h',    label: 'Hammer-on',  desc: 'Fret higher note firmly without re-picking' },
+      { key: 'po',       symbol: 'p',    label: 'Pull-off',   desc: 'Snap finger off to sound lower fretted note' },
+      { key: 'slide',    symbol: '/ \\', label: 'Slide',      desc: 'Glide smoothly along string into or out of note' },
+      { key: 'harmonic', symbol: '◇',    label: 'Harmonic',   desc: 'Lightly touch string directly over fret wire' },
+    ];
+
+    // =========================================================================
+    // 2. FUWA FUWA TIME (FULL 170-MEASURE TRANSCRIPTION FROM UPLOADED PDF)
+    // =========================================================================
+    function buildFuwaFuwaTimeTab() {
+      // String indices: 0=e, 1=B, 2=G, 3=D, 4=A, 5=E
+      const N = {
+        E5_3:   { 4: '7', 3: '9', 2: '9' },
+        E5_2:   { 4: '7', 3: '9' },
+        A5_3:   { 5: '5', 4: '7', 3: '7' },
+        A5_2:   { 5: '5', 4: '7' },
+        B5_3:   { 5: '7', 4: '9', 3: '9' },
+        B5_2:   { 5: '7', 4: '9' },
+        Cs5_2:  { 4: '4', 3: '6' },
+        Fs5_2:  { 5: '2', 4: '4' },
+        As5_2:  { 5: '6', 4: '8' },
+        Gs5_2:  { 5: '4', 4: '6' },
+        G5_2:   { 5: '3', 4: '5' },
+        B_Dsh:  { 4: '6', 3: '9' },
+        A_bar:  { 5: '5', 4: '7', 3: '7', 2: '6', 1: '5', 0: '5' },
+        Gsm:    { 5: '4', 4: '6', 3: '6', 2: '4', 1: '4', 0: '4' },
+        E_Gs:   { 3: '6', 2: '4', 1: '5', 0: '4' },
+        Fsm:    { 5: '2', 4: '4', 3: '4', 2: '2', 1: '2', 0: '2' },
+        B_bar:  { 5: '7', 4: '9', 3: '9', 2: '8', 1: '7', 0: '7' },
+        E_hi:   { 4: '7', 3: '9', 2: '9', 1: '9' },
+        Esus4:  { 4: '7', 3: '9', 2: '9', 1: '10' },
+        Cs_bar: { 5: '9', 4: '11', 3: '11', 2: '10', 1: '9', 0: '9' },
+        Asm:    { 5: '6', 4: '8', 3: '8', 2: '6', 1: '6', 0: '6' },
+        E_open: { 5: '0', 4: '2', 3: '2', 2: '1', 1: '0', 0: '0' },
+        A_open: { 4: '0', 3: '2', 2: '2', 1: '2' },
+        B_open: { 4: '2', 3: '4', 2: '4', 1: '4' },
+        Cdim7:  { 4: '3', 3: '4', 2: '2', 1: '4' },
+        Csm7:   { 4: '4', 3: '6', 2: '4', 1: '5', 0: '4' },
+        X6:     { 5: 'x', 4: 'x', 3: 'x', 2: 'x', 1: 'x', 0: 'x' },
+        X5:     { 4: 'x', 3: 'x', 2: 'x', 1: 'x', 0: 'x' },
+        X4:     { 3: 'x', 2: 'x', 1: 'x', 0: 'x' },
+        X2_AD:  { 4: 'x', 3: 'x' },
+        X2_EA:  { 5: 'x', 4: 'x' },
+      };
+
+      const clone = (o) => ({ ...o });
+      const b = (notes, extra = {}) => ({ notes: clone(notes), ...extra });
+      const rest = () => ({ notes: {} });
+      const eighths = (notes, chord = '', extra = {}) =>
+        Array.from({ length: 8 }, (_, i) => b(notes, { ...(i === 0 && chord ? { chord } : {}), ...extra }));
+
+      // Reusable Measure Builders
+      const mE5Riff = (section = '') => ({
+        section,
+        beats: [
+          b(N.E5_3, { chord: 'E5', accent: true }),
+          b(N.E5_3), b(N.E5_3), b(N.E5_3), b(N.E5_3),
+          rest(),
+          b(N.E5_3, { accent: true }),
+          rest(),
+        ]
+      });
+
+      const mA5B5Riff = (section = '') => ({
+        section,
+        beats: [
+          b(N.A5_3, { chord: 'A5', accent: true }),
+          rest(),
+          b(N.A5_3), b(N.A5_3),
+          b(N.B5_3, { chord: 'B5', accent: true }),
+          b(N.B5_3), b(N.B5_3),
+          rest(),
+        ]
+      });
+
+      const mSyncA = (section = '') => ([
+        {
+          section,
+          beats: [
+            b(N.A_bar, { chord: 'A', accent: true }), rest(), rest(),
+            b(N.X6),
+            b(N.A_bar, { accent: true }), rest(), rest(), rest(),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b(N.X6), b(N.A_bar), b(N.X6), b(N.A_bar, { accent: true }),
+            rest(), b(N.A_bar), b(N.A_bar), rest(),
+          ]
+        }
+      ]);
+
+      const mSyncGsm = () => ([
+        {
+          section: '',
+          beats: [
+            b(N.Gsm, { chord: 'G#m', accent: true }), rest(), rest(),
+            b(N.X4),
+            b(N.E_Gs, { chord: 'E/G#', accent: true }), rest(), rest(), rest(),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b(N.X4), b(N.E_Gs), b(N.X4), b(N.E_Gs, { accent: true }),
+            rest(), b(N.E_Gs), b(N.E_Gs), rest(),
+          ]
+        }
+      ]);
+
+      const mSyncEsus = () => ([
+        {
+          section: '',
+          beats: [
+            b(N.E_hi, { chord: 'E' }), b(N.E_hi), b(N.E_hi), b(N.E_hi), b(N.E_hi), b(N.E_hi),
+            b({ 4: 'x', 3: 'x', 2: 'x', 1: 'x' }),
+            b(N.Esus4, { chord: 'Esus4', accent: true }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            rest(), b(N.Esus4), b({ 4: 'x', 3: 'x', 2: 'x', 1: 'x' }),
+            b(N.E_hi, { chord: 'E', accent: true }),
+            rest(), b(N.E_hi), b(N.E_hi), b(N.E_hi),
+          ]
+        }
+      ]);
+
+      const mWalkup = () => ({
+        section: '',
+        beats: [
+          b(N.X6), b(N.X6),
+          b({ 4: '2', 2: '4' }, { accent: true, tip: 'Ascending octave walkup into chorus' }), rest(),
+          b({ 4: '4', 2: '6' }), rest(),
+          b({ 4: '6', 2: '8' }, { accent: true }), rest(),
+        ]
+      });
+
+      const mPreChorus = (label) => [
+        ...mSyncA(label),
+        ...mSyncGsm(),
+        { section: '', beats: eighths(N.Fsm, 'F#m') },
+        { section: '', beats: eighths(N.B_bar, 'B') },
+        ...mSyncEsus(),
+        ...mSyncA(''),
+        { section: '', beats: eighths(N.Gsm, 'G#m') },
+        { section: '', beats: eighths(N.Cs_bar, 'C#') },
+        { section: '', beats: eighths(N.Fsm, 'F#m') },
+        { section: '', beats: eighths(N.Asm, 'A#m') },
+        {
+          section: '',
+          beats: [
+            b(N.B_bar, { chord: 'B', accent: true }), b(N.X6), b(N.X6),
+            b(N.B_bar, { accent: true }), b(N.X6), b(N.X6),
+            b(N.B_bar, { accent: true }), rest(),
+          ]
+        },
+        mWalkup(),
+      ];
+
+      const mChorus = (label) => [
+        { section: label, beats: eighths(N.E_open, 'E') },
+        { section: '', beats: eighths(N.A_open, 'A') },
+        { section: '', beats: eighths(N.B_open, 'B') },
+        { section: '', beats: eighths(N.Cdim7, 'Cdim7') },
+        { section: '', beats: eighths(N.Csm7, 'C#m7') },
+        { section: '', beats: eighths(N.A_bar, 'A') },
+        { section: '', beats: eighths(N.Fsm, 'F#m') },
+        mWalkup(),
+        { section: '', beats: eighths(N.E_open, 'E') },
+        { section: '', beats: eighths(N.A_open, 'A') },
+        { section: '', beats: eighths(N.B_open, 'B') },
+        { section: '', beats: eighths(N.Cdim7, 'Cdim7') },
+        { section: '', beats: eighths(N.Csm7, 'C#m7') },
+        {
+          section: '',
+          beats: [
+            b(N.A_bar, { chord: 'A', accent: true }), rest(), rest(), rest(),
+            b(N.B_bar, { chord: 'B', accent: true }), rest(), rest(), rest(),
+          ]
+        },
+      ];
+
+      const mUnisonBend = () => ({
+        section: '',
+        beats: [
+          rest(), rest(),
+          b(N.X2_EA), b(N.X2_EA),
+          b({ 1: '12', 2: '14' }, { bend: 'full', accent: true, tip: 'Unison bend: hold B-12 while bending G-14 up a full step to B' }),
+          rest(), rest(), rest(),
+        ]
+      });
+
+      const measures = [
+        // M1-M8: Intro
+        mE5Riff('Intro'), mA5B5Riff(), mE5Riff(), mA5B5Riff(),
+        mE5Riff(), mA5B5Riff(), mE5Riff(), mA5B5Riff(),
+
+        // M9-M16: Verse 1
+        { section: 'Verse 1', beats: eighths(N.E5_2, 'E5', { pm: true }) },
+        { section: '', beats: eighths(N.A5_2, 'A5', { pm: true }) },
+        {
+          section: '',
+          beats: [
+            b(N.E5_2, { chord: 'E5', pm: true }), b(N.E5_2, { pm: true }), b(N.E5_2, { pm: true }),
+            b(N.E5_2, { pm: true }), b(N.E5_2, { pm: true }), b(N.E5_2, { pm: true }),
+            b(N.X2_AD), b(N.B_Dsh, { chord: 'B', accent: true }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            rest(), b(N.E5_2), b(N.E5_2), b(N.X2_AD), b(N.X2_AD), b(N.B_Dsh), b(N.B_Dsh), rest(),
+          ]
+        },
+        { section: '', beats: eighths(N.Cs5_2, 'C#5', { pm: true }) },
+        { section: '', beats: eighths(N.A5_2, 'A5', { pm: true }) },
+        { section: '', beats: eighths(N.B5_2, 'B5') },
+        mUnisonBend(),
+
+        // M17-M32: Pre-Chorus 1
+        ...mPreChorus('Pre-Chorus 1'),
+
+        // M33-M46: Chorus 1
+        ...mChorus('Chorus 1'),
+
+        // M47-M56: Interlude
+        mE5Riff('Interlude'), mA5B5Riff(), mE5Riff(), mA5B5Riff(),
+        mE5Riff(), mA5B5Riff(), mE5Riff(),
+        {
+          section: '',
+          beats: [
+            b(N.A5_3, { chord: 'A5', accent: true }), b(N.A5_3), rest(), rest(),
+            b(N.B5_3, { chord: 'B5', accent: true }), b(N.B5_3), rest(), rest(),
+          ]
+        },
+        { section: '', beats: [b(N.E_open, { chord: 'E', accent: true }), rest(), rest(), rest(), rest(), rest(), rest(), rest()] },
+        { section: '', beats: [rest(), rest(), rest(), rest(), rest(), rest(), rest(), rest()] },
+
+        // M57-M62: Verse 2
+        {
+          section: 'Verse 2',
+          beats: [
+            b({ 3: '9', 1: '12' }, { chord: 'E', accent: true, tip: 'Octave riff on D and B strings' }), b(N.X2_AD),
+            b({ 3: '9', 1: '12' }), b(N.X2_AD),
+            b({ 3: '9', 1: '12' }), b(N.X2_AD),
+            b({ 3: '9', 1: '12' }, { chord: 'B' }), b(N.X2_AD),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b({ 3: '9', 1: '12' }), b(N.X2_AD),
+            b({ 3: '9', 1: '12' }), b(N.X2_AD),
+            b({ 3: '9', 1: '12' }, { slideUp: true }), b({ 3: '11', 1: '14' }, { accent: true }),
+            b({ 3: '11', 1: '14' }), rest(),
+          ]
+        },
+        { section: '', beats: eighths(N.Cs5_2, 'C#5', { pm: true }) },
+        { section: '', beats: eighths(N.A5_2, 'A5', { pm: true }) },
+        { section: '', beats: eighths(N.B5_2, 'B5') },
+        mUnisonBend(),
+
+        // M63-M78: Pre-Chorus 2
+        ...mPreChorus('Pre-Chorus 2'),
+
+        // M79-M92: Chorus 2
+        ...mChorus('Chorus 2'),
+
+        // M93: E Hold
+        { section: '', beats: [b(N.E_open, { chord: 'E', accent: true }), rest(), rest(), rest(), rest(), rest(), rest(), rest()] },
+
+        // M94-M102: Drum & Bass Break (9 bars rest)
+        ...Array.from({ length: 9 }, (_, idx) => ({
+          section: idx === 0 ? 'Break (Rest)' : '',
+          beats: Array.from({ length: 8 }, () => rest())
+        })),
+
+        // M103-M104: Pickup into Solo
+        { section: '', beats: [b({ 5: 'x' }, { tip: 'Pick scrape / slide pickup' }), rest(), rest(), rest(), rest(), rest(), rest(), rest()] },
+        { section: '', beats: [rest(), rest(), rest(), rest(), rest(), rest(), b({ 5: '5', 3: '7' }, { chord: 'A', accent: true }), rest()] },
+
+        // M105-M114: Guitar Solo
+        {
+          section: 'Guitar Solo',
+          beats: [
+            rest(), b({ 5: '5', 3: '7' }), b({ 5: '5', 3: '7' }), b({ 5: '5', 3: '7' }),
+            b({ 5: '9', 3: '11' }, { accent: true }), b({ 5: '9', 3: '11' }), b({ 5: '9', 3: '11' }), b({ 5: '9', 3: '11' }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b({ 4: '12', 2: '14' }, { accent: true }), b({ 4: '12', 2: '14' }), b({ 4: '12', 2: '14' }), b({ 4: '12', 2: '14' }),
+            b({ 3: '12', 1: '14' }, { accent: true }), b({ 3: '12', 1: '14' }), b({ 3: '12', 1: '14' }), b({ 3: '11', 1: '13' }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            rest(), b({ 3: '11', 1: '13' }, { chord: 'E' }), b({ 3: '11', 1: '13' }), b({ 3: '11', 1: '13' }),
+            b({ 3: '14', 1: '16' }, { accent: true }), b({ 3: '14', 1: '16' }), b({ 3: '14', 1: '16' }), b({ 3: '14', 1: '16' }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b({ 3: '14', 1: '16' }, { accent: true }), b({ 3: '11', 1: '13' }), b({ 3: '11', 1: '13' }), b({ 3: '11', 1: '13' }),
+            b({ 3: '11', 1: '13' }), b({ 3: '11', 1: '13' }), b({ 3: '11', 1: '13' }), b({ 3: 'x', 1: 'x' }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b({ 2: 'x', 1: 'x' }, { chord: 'A' }), b({ 2: '12', 1: '12' }), b({ 2: 'x', 1: 'x' }),
+            b({ 2: '12', 1: '12' }, { bend: '½', accent: true, tip: 'Double-stop half-step curl' }),
+            rest(), b({ 2: '14' }, { bend: 'full' }), b({ 1: '12' }), rest(),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b({ 0: '12' }), b({ 1: '12' }), b({ 1: '15' }),
+            b({ 1: '15' }, { bend: 'full', accent: true }),
+            b({ 1: '15' }, { bend: 'full', vibrato: true, tip: 'Full-step bend on B-15 with wide vibrato' }),
+            rest(), rest(), rest(),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b({ 0: '15' }, { chord: 'B', bend: 'full', accent: true, tip: 'Triplet blues lick: bend e-15 then pull-off B-15p12' }),
+            b({ 0: '12' }), b({ 1: '15' }, { po: true }), b({ 1: '12' }),
+            b({ 0: '15' }, { bend: 'full', accent: true }),
+            b({ 0: '12' }), b({ 1: '15' }, { po: true }), b({ 1: '12' }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b({ 0: '15' }, { bend: 'full', accent: true }), b({ 0: '12' }),
+            b({ 1: '15' }, { po: true }), b({ 1: '12' }),
+            b({ 0: '17' }, { bend: 'full', accent: true, tip: 'Climb to high e-17 full bend' }),
+            rest(), rest(), rest(),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b({ 0: '17' }, { bend: 'full', accent: true }), rest(),
+            b({ 0: '17' }, { bend: 'full' }), rest(),
+            b({ 0: '17' }, { bend: 'full' }), rest(),
+            b({ 0: '17' }, { bend: 'full', vibrato: true, accent: true, tip: 'Peak climax bend with vibrato' }), rest(),
+          ]
+        },
+        { section: '', beats: Array.from({ length: 8 }, () => rest()) },
+
+        // M115-M126: Clean Arpeggio Bridge
+        { section: 'Bridge (Clean)', beats: [b({ 5: '5' }, { chord: 'A' }), rest(), b({ 3: '7' }), rest(), b({ 2: '6' }), rest(), b({ 3: '7' }), rest()] },
+        { section: '', beats: [b({ 1: '5' }), rest(), b({ 3: '7' }), rest(), b({ 2: '6' }), rest(), b({ 3: '7' }), rest()] },
+        { section: '', beats: [b({ 5: '4' }, { chord: 'G#m' }), rest(), b({ 3: '6' }), rest(), b({ 1: '4' }), rest(), b({ 2: '4' }), rest()] },
+        { section: '', beats: [b({ 4: '4' }, { chord: 'C#m' }), rest(), b({ 3: '6' }), rest(), b({ 0: '4' }), rest(), b({ 1: '5' }), rest()] },
+        { section: '', beats: [b({ 5: '2' }, { chord: 'F#m' }), rest(), b({ 3: '4' }), rest(), b({ 1: '2' }), rest(), b({ 2: '2' }), rest()] },
+        { section: '', beats: [b({ 4: '2' }, { chord: 'B' }), rest(), b({ 3: '4' }), rest(), b({ 1: '4' }), rest(), b({ 2: '4' }), rest()] },
+        { section: '', beats: [b({ 5: '0' }, { chord: 'E' }), rest(), b({ 3: '2' }), rest(), b({ 1: '0' }), rest(), b({ 2: '1' }), rest()] },
+        { section: '', beats: [b({ 1: '3' }, { chord: 'E7' }), rest(), rest(), b({ 0: '0' }), rest(), rest(), b({ 1: '3' }), rest()] },
+        { section: '', beats: [b({ 4: '0' }, { chord: 'A' }), rest(), b({ 3: '2' }), rest(), b({ 1: '2' }), rest(), b({ 2: '2' }), rest()] },
+        { section: '', beats: [b({ 4: '0' }, { chord: 'G#m7/A' }), rest(), b({ 3: '4' }), rest(), b({ 1: '4' }), rest(), b({ 2: '4' }), rest()] },
+        { section: '', beats: [b({ 5: '4' }, { chord: 'G#m' }), rest(), b({ 3: '6' }), rest(), b({ 1: '4' }), rest(), b({ 2: '4' }), rest()] },
+        { section: '', beats: [b({ 4: '4' }, { chord: 'C#m' }), rest(), b({ 3: '6' }), rest(), b({ 0: '4' }), rest(), rest(), rest()] },
+
+        // M127-M132: Build-up
+        { section: 'Build-up', beats: eighths(N.Fs5_2, 'F#5', { pm: true }) },
+        { section: '', beats: eighths(N.As5_2, 'A#5', { pm: true }) },
+        { section: '', beats: [b({ 5: '7' }, { accent: true }), rest(), rest(), b({ 5: '6' }), rest(), b({ 5: '5' }), rest(), rest()] },
+        { section: '', beats: [rest(), b({ 5: '4' }), rest(), rest(), b({ 5: '5' }), rest(), b({ 5: '6' }), rest()] },
+        { section: '', beats: Array.from({ length: 8 }, () => rest()) },
+        {
+          section: '',
+          beats: [
+            b(N.X2_EA), b(N.Gs5_2, { chord: 'G#5', accent: true }),
+            b(N.X2_EA), b(N.G5_2, { chord: 'G5', accent: true }),
+            b(N.X2_EA), b(N.Fs5_2, { chord: 'F#5', accent: true }),
+            rest(), rest(),
+          ]
+        },
+
+        // M133-M140: E5 Syncopated Blues Riff (x4)
+        ...[0, 1, 2, 3].flatMap((rep) => [
+          {
+            section: rep === 0 ? 'Breakdown Riff' : '',
+            beats: [
+              b({ 5: '0', 4: '2' }, { chord: 'E5', accent: true }), rest(), rest(),
+              b({ 3: '0' }), rest(), rest(),
+              b({ 5: '3' }, { accent: true }), rest(),
+            ]
+          },
+          {
+            section: '',
+            beats: [
+              rest(), b({ 5: '0' }), rest(), rest(),
+              b({ 5: '5' }, { accent: true }), rest(),
+              b({ 5: '3' }), rest(),
+            ]
+          }
+        ]),
+
+        // M141-M144: Pre-Final Chorus Stop & Walkup
+        {
+          section: '',
+          beats: [
+            b(N.X6), b(N.B_bar, { chord: 'B', accent: true }), b(N.X6),
+            b(N.B_bar, { accent: true }), b(N.X6), b(N.B_bar, { accent: true }),
+            rest(), rest(),
+          ]
+        },
+        { section: '', beats: [rest(), rest(), b(N.X6), b(N.B_bar, { accent: true }), rest(), rest(), rest(), rest()] },
+        { section: '', beats: [b({ 5: 'x' }), rest(), rest(), rest(), rest(), rest(), rest(), rest()] },
+        mWalkup(),
+
+        // M145-M158: Final Chorus
+        ...mChorus('Final Chorus'),
+
+        // M159-M170: Outro
+        mE5Riff('Outro'), mA5B5Riff(), mE5Riff(), mA5B5Riff(),
+        mE5Riff(), mA5B5Riff(), mE5Riff(),
+        {
+          section: '',
+          beats: [
+            b(N.A5_3, { chord: 'A5', accent: true }), b(N.A5_3), rest(), rest(),
+            b(N.B5_3, { chord: 'B5', accent: true }), b(N.B5_3), rest(), rest(),
+          ]
+        },
+        { section: '', beats: [b(N.E_open, { chord: 'E', accent: true }), rest(), rest(), rest(), rest(), rest(), rest(), rest()] },
+        {
+          section: 'Outro Lick',
+          beats: [
+            b({ 2: '14' }, { bend: 'full', accent: true }), b({ 1: '12' }),
+            b({ 0: '12' }), b({ 1: '12' }),
+            b({ 1: '15' }, { bend: 'full', vibrato: true, accent: true, tip: 'Hold high B-15 bend with vibrato into final chord' }),
+            rest(), rest(), rest(),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b({ 1: '15' }, { bend: 'full', vibrato: true }), rest(), rest(), rest(), rest(), rest(), rest(), rest(),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            b(N.E_open, { chord: 'E', accent: true, tip: 'Final open E major chord — let ring!' }),
+            rest(), rest(), rest(), rest(), rest(), rest(), rest(),
+          ]
+        }
+      ];
+
+      return {
+        id: 'fuwa-fuwa-time',
+        title: 'Fuwa Fuwa Time',
+        artist: 'Ho-kago Tea Time (K-On!)',
+        youtubeUrl: '',
+        timestamps: [],
+        bpm: 180,
+        timeSignature: '4/4',
+        tuning: 'E A D G B E',
+        capo: 0,
+        key: 'E Major',
+        difficulty: 'Intermediate',
+        chords: ['E5', 'A5', 'B5', 'C#5', 'A', 'G#m', 'E/G#', 'F#m', 'B', 'E', 'Esus4', 'C#', 'A#m', 'Cdim7', 'C#m7', 'C#m', 'F#5', 'A#5'],
+        notes: 'Transcribed from fuwa_fuwa_time_tabs.pdf (170 measures, 180 BPM, 4/4, Key of E). Tip: Start the practice speed at 75% (135 BPM) to lock in the palm-muted verses, syncopated Pre-Chorus dead-note rakes, and the M105–M114 octave & bend solo!',
+        measures,
+      };
+    }
+
+    const DEMO_TABS = [buildFuwaFuwaTimeTab()];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'fretboard_tab_studio_v2';
+
+    let state = {
+      tabs: [],
+      activeTabId: null,
+      editMode: false,
+      selectedPos: null, // { mIdx, bIdx }
+      activeTechFilter: null,
+      searchQuery: '',
+      chordsVisible: true,
+
+      // Playback & Metronome
+      isPlaying: false,
+      bpm: 84,
+      speedMultiplier: 1,
+      subdivision: 2, // 1=quarter, 2=eighth, 3=triplet, 4=sixteenth
+      clickEnabled: true,
+      guitarEnabled: true,
+      countInEnabled: false,
+      loopEnabled: false,
+      loopStart: 0,
+      loopEnd: 0,
+      currentStep: -1, // global beat index
+    };
+
+    function loadTabs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.tabs = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+      state.tabs = JSON.parse(JSON.stringify(DEMO_TABS));
+      saveTabs();
+    }
+
+    function saveTabs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tabs));
+      } catch (e) {}
+    }
+
+    function getActiveTab() {
+      return state.tabs.find(t => t.id === state.activeTabId) || state.tabs[0];
+    }
+
+    // =========================================================================
+    // 4. ASCII TAB PARSER (YouTube Descriptions / Raw Tabs -> Interactive UI)
+    // =========================================================================
+    function parseAsciiTab(asciiText, defaultBeatsPerMeasure = 8) {
+      const lines = asciiText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const stringBlocks = [];
+      let currentBlock = [];
+
+      // Group consecutive 6-string tab lines
+      for (const line of lines) {
+        if (/^[eBGDAE#b]{0,2}\s*\|.*[-0-9xXhHpPbBrR\/\\~<>]/.test(line)) {
+          currentBlock.push(line);
+          if (currentBlock.length === 6) {
+            stringBlocks.push(currentBlock);
+            currentBlock = [];
+          }
+        } else if (currentBlock.length > 0 && currentBlock.length < 6) {
+          currentBlock = [];
+        }
+      }
+
+      if (stringBlocks.length === 0) return null;
+
+      const measures = [];
+
+      for (const block of stringBlocks) {
+        // Strip leading string name e.g. "e|"
+        const stripped = block.map(line => {
+          const idx = line.indexOf('|');
+          return idx >= 0 ? line.slice(idx + 1) : line;
+        });
+
+        const maxLen = Math.max(...stripped.map(s => s.length));
+        const padded = stripped.map(s => s.padEnd(maxLen, '-'));
+
+        // Find measure barlines '|'
+        const barPositions = [0];
+        for (let c = 0; c < maxLen; c++) {
+          let pipes = 0;
+          for (let s = 0; s < 6; s++) {
+            if (padded[s][c] === '|') pipes++;
+          }
+          if (pipes >= 4 && c > barPositions[barPositions.length - 1] + 2) {
+            barPositions.push(c);
+          }
+        }
+        if (barPositions[barPositions.length - 1] < maxLen - 2) {
+          barPositions.push(maxLen);
+        }
+
+        for (let b = 0; b < barPositions.length - 1; b++) {
+          const start = barPositions[b] === 0 ? 0 : barPositions[b] + 1;
+          const end = barPositions[b + 1];
+          const rawBeats = [];
+
+          let col = start;
+          while (col < end) {
+            let foundAny = false;
+            const beat = { notes: {} };
+            let stepAdvance = 1;
+
+            for (let s = 0; s < 6; s++) {
+              const ch = padded[s][col];
+              const next = padded[s][col + 1] || '-';
+              const next2 = padded[s][col + 2] || '-';
+
+              if (ch === '<' && /\d/.test(next)) {
+                // Harmonic e.g. <12>
+                const m = padded[s].slice(col).match(/^<(\d{1,2})>/);
+                if (m) {
+                  beat.notes[s] = m[1];
+                  beat.harmonic = true;
+                  foundAny = true;
+                  stepAdvance = Math.max(stepAdvance, m[0].length);
+                }
+              } else if (/\d/.test(ch)) {
+                let fret = ch;
+                let consumed = 1;
+                if (/\d/.test(next)) {
+                  fret += next;
+                  consumed = 2;
+                }
+                beat.notes[s] = fret;
+                foundAny = true;
+
+                // Inspect trailing articulation symbols
+                const after = padded[s][col + consumed] || '-';
+                if (after === 'b' || after === 'B') {
+                  beat.bend = 'full';
+                  consumed++;
+                } else if (after === 'r') {
+                  beat.bend = 'r';
+                  consumed++;
+                } else if (after === 'h' || after === 'H') {
+                  beat.ho = true;
+                  consumed++;
+                } else if (after === 'p' || after === 'P') {
+                  beat.po = true;
+                  consumed++;
+                } else if (after === '/') {
+                  beat.slideUp = true;
+                  consumed++;
+                } else if (after === '\\') {
+                  beat.slideDown = true;
+                  consumed++;
+                } else if (after === '~' || after === 'v') {
+                  beat.vibrato = true;
+                  consumed++;
+                } else if (after === '>') {
+                  beat.accent = true;
+                  consumed++;
+                }
+                stepAdvance = Math.max(stepAdvance, consumed);
+              } else if (ch === 'x' || ch === 'X') {
+                beat.notes[s] = 'x';
+                foundAny = true;
+              }
+            }
+
+            if (foundAny) {
+              rawBeats.push(beat);
+            }
+            col += stepAdvance;
+          }
+
+          if (rawBeats.length > 0) {
+            // Pad or chunk to clean measure size
+            while (rawBeats.length < defaultBeatsPerMeasure && rawBeats.length < 8) {
+              rawBeats.push({ notes: {} });
+            }
+            measures.push({ section: measures.length === 0 ? 'Imported Riff' : '', beats: rawBeats });
+          }
+        }
+      }
+
+      return measures.length > 0 ? measures : null;
+    }
+
+    function parseYouTubeId(url) {
+      if (!url) return null;
+      const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+
+    function parseTimestampsInput(str) {
+      if (!str || !str.trim()) return [];
+      return str.split(',').map(part => {
+        const m = part.trim().match(/^(\d+):(\d{2})\s*(.*)$/);
+        if (!m) return null;
+        const mins = parseInt(m[1], 10);
+        const secs = parseInt(m[2], 10);
+        return {
+          time: `${mins}:${m[2]}`,
+          seconds: mins * 60 + secs,
+          label: m[3].trim() || 'Section'
+        };
+      }).filter(Boolean);
+    }
+
+    // =========================================================================
+    // 5. WEB AUDIO ENGINE (Metronome Click + Plucked Guitar Synth)
+    // =========================================================================
+    let audioCtx = null;
+    let schedulerTimer = null;
+    let nextNoteTime = 0;
+    let currentSubStep = 0;
+    let countInRemaining = 0;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    let clickNoiseBuffer = null;
+
+    function getClickNoiseBuffer() {
+      if (!clickNoiseBuffer && audioCtx) {
+        const len = Math.floor(audioCtx.sampleRate * 0.014);
+        clickNoiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = clickNoiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+        }
+      }
+      return clickNoiseBuffer;
+    }
+
+    function playMetronomeClick(time, isDownbeat, isSubdivision) {
+      if (!state.clickEnabled) return;
+
+      // 1. Solid woodblock fundamental (no pitch-drop beep)
+      const f1 = isDownbeat ? 1560 : (isSubdivision ? 1920 : 1060);
+      const decay = isDownbeat ? 0.026 : (isSubdivision ? 0.014 : 0.024);
+      const bodyVol = isDownbeat ? 0.42 : (isSubdivision ? 0.14 : 0.30);
+
+      const osc1 = audioCtx.createOscillator();
+      const gain1 = audioCtx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(f1, time);
+      gain1.gain.setValueAtTime(0.0001, time);
+      gain1.gain.linearRampToValueAtTime(bodyVol, time + 0.0012);
+      gain1.gain.exponentialRampToValueAtTime(0.0008, time + decay);
+      osc1.connect(gain1);
+      gain1.connect(audioCtx.destination);
+      osc1.start(time);
+      osc1.stop(time + decay + 0.004);
+
+      // 2. Woody hollow overtone (1.62x ratio for crisp clave/woodblock body)
+      const osc2 = audioCtx.createOscillator();
+      const gain2 = audioCtx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(f1 * 1.62, time);
+      gain2.gain.setValueAtTime(0.0001, time);
+      gain2.gain.linearRampToValueAtTime(bodyVol * 0.48, time + 0.001);
+      gain2.gain.exponentialRampToValueAtTime(0.0008, time + decay * 0.65);
+      osc2.connect(gain2);
+      gain2.connect(audioCtx.destination);
+      osc2.start(time);
+      osc2.stop(time + decay * 0.7 + 0.004);
+
+      // 3. Crisp tactile "tack" transient burst
+      const noiseBuf = getClickNoiseBuffer();
+      if (noiseBuf) {
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuf;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(isDownbeat ? 3400 : (isSubdivision ? 4200 : 2500), time);
+        bp.Q.setValueAtTime(2.8, time);
+
+        const nGain = audioCtx.createGain();
+        const snapVol = isDownbeat ? 0.55 : (isSubdivision ? 0.18 : 0.36);
+        nGain.gain.setValueAtTime(snapVol, time);
+        nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.011);
+
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(audioCtx.destination);
+        noise.start(time);
+        noise.stop(time + 0.014);
+      }
+    }
+
+    function playGuitarNote(midi, time, opts = {}) {
+      if (!state.guitarEnabled && !opts.force) return;
+      ensureAudioCtx();
+      const t = time || audioCtx.currentTime;
+
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      const baseFreq = 440 * Math.pow(2, (midi - 69) / 12);
+      osc1.type = opts.harmonic ? 'sine' : 'sawtooth';
+      osc2.type = 'triangle';
+
+      osc1.frequency.setValueAtTime(baseFreq, t);
+      osc2.frequency.setValueAtTime(baseFreq * (opts.harmonic ? 2 : 1.003), t);
+
+      // Pitch bend automation
+      if (opts.bend && opts.bend !== 'r') {
+        const semitones = opts.bend === '¼' ? 0.5 : opts.bend === '½' ? 1 : opts.bend === '1½' ? 3 : 2;
+        const targetFreq = baseFreq * Math.pow(2, semitones / 12);
+        if (opts.bend === 'pb') {
+          osc1.frequency.setValueAtTime(targetFreq, t);
+          osc2.frequency.setValueAtTime(targetFreq, t);
+        } else {
+          osc1.frequency.linearRampToValueAtTime(targetFreq, t + 0.16);
+          osc2.frequency.linearRampToValueAtTime(targetFreq, t + 0.16);
+        }
+      } else if (opts.bend === 'r') {
+        const startFreq = baseFreq * Math.pow(2, 2 / 12);
+        osc1.frequency.setValueAtTime(startFreq, t);
+        osc2.frequency.setValueAtTime(startFreq, t);
+        osc1.frequency.linearRampToValueAtTime(baseFreq, t + 0.18);
+        osc2.frequency.linearRampToValueAtTime(baseFreq, t + 0.18);
+      }
+
+      // Plucked string lowpass envelope
+      filter.type = 'lowpass';
+      const cutoff = opts.pm ? 550 : (opts.accent ? 3200 : 2100);
+      filter.frequency.setValueAtTime(cutoff, t);
+      filter.frequency.exponentialRampToValueAtTime(340, t + (opts.pm ? 0.1 : 0.45));
+
+      const peak = opts.accent ? 0.22 : (opts.pm ? 0.13 : 0.15);
+      const dur = opts.pm ? 0.14 : (opts.vibrato ? 0.65 : 0.45);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(peak, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start(t);
+      osc2.start(t);
+      osc1.stop(t + dur + 0.02);
+      osc2.stop(t + dur + 0.02);
+    }
+
+    function playDeadNote(time) {
+      if (!state.guitarEnabled) return;
+      const bufferSize = audioCtx.sampleRate * 0.04;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 900;
+      const gain = audioCtx.createGain();
+      gain.gain.value = 0.22;
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(time);
+    }
+
+    function playBeatAudio(beat, time, tab, force = false) {
+      if (!beat || !beat.notes) return;
+      const tuning = TUNING_MIDI[tab.tuning] || TUNING_MIDI['E A D G B E'];
+      const capo = tab.capo || 0;
+      const entries = Object.entries(beat.notes);
+      let strumOffset = 0;
+
+      // Strum from low string (5) to high string (0)
+      entries.sort((a, b) => Number(b[0]) - Number(a[0])).forEach(([sIdxStr, val]) => {
+        const sIdx = Number(sIdxStr);
+        if (val === 'x' || val === 'X') {
+          playDeadNote(time + strumOffset);
+        } else {
+          const fret = parseInt(val, 10);
+          if (!isNaN(fret)) {
+            const midi = tuning[sIdx] + fret + capo;
+            playGuitarNote(midi, time + strumOffset, {
+              accent: beat.accent,
+              pm: beat.pm,
+              bend: beat.bend,
+              vibrato: beat.vibrato,
+              harmonic: beat.harmonic,
+              force
+            });
+          }
+        }
+        strumOffset += 0.012;
+      });
+    }
+
+    function strumChord(chordName) {
+      ensureAudioCtx();
+      const voicing = CHORD_LIBRARY[chordName];
+      if (!voicing) return;
+      const tab = getActiveTab();
+      const tuning = TUNING_MIDI[tab.tuning] || TUNING_MIDI['E A D G B E'];
+      const now = audioCtx.currentTime;
+      // voicing.frets is low E (idx 0) to high e (idx 5)
+      let offset = 0;
+      voicing.frets.forEach((fret, i) => {
+        if (fret >= 0) {
+          const stringIdxHighToLow = 5 - i;
+          const midi = tuning[stringIdxHighToLow] + fret + (tab.capo || 0);
+          playGuitarNote(midi, now + offset, { force: true });
+          offset += 0.028;
+        }
+      });
+    }
+
+    function getBeatsPerBar(timeSig) {
+      return parseInt((timeSig || '4/4').split('/')[0], 10) || 4;
+    }
+
+    function getFlattenedBeats(tab) {
+      const list = [];
+      const startM = state.loopEnabled ? Math.min(state.loopStart, state.loopEnd) : 0;
+      const endM = state.loopEnabled ? Math.max(state.loopStart, state.loopEnd) : tab.measures.length - 1;
+      for (let m = startM; m <= endM; m++) {
+        if (!tab.measures[m]) continue;
+        tab.measures[m].beats.forEach((beat, b) => {
+          list.push({ mIdx: m, bIdx: b, beat });
+        });
+      }
+      return list;
+    }
+
+    function schedulerLoop() {
+      const tab = getActiveTab();
+      const effectiveBpm = state.bpm * state.speedMultiplier;
+      const beatsPerBar = getBeatsPerBar(tab.timeSignature);
+      const secondsPerSubStep = (60.0 / effectiveBpm) / state.subdivision;
+      const flatBeats = getFlattenedBeats(tab);
+
+      while (nextNoteTime < audioCtx.currentTime + 0.1) {
+        const scheduledTime = nextNoteTime;
+
+        if (countInRemaining > 0) {
+          const isSub = (countInRemaining % state.subdivision) !== 0;
+          const beatNum = Math.ceil(countInRemaining / state.subdivision);
+          const isDownbeat = beatNum === beatsPerBar && !isSub;
+          if (!isSub) {
+            playMetronomeClick(scheduledTime, isDownbeat, false);
+            const ledIdx = (beatsPerBar - beatNum) % beatsPerBar;
+            setTimeout(() => flashBeatLed(ledIdx, isDownbeat), Math.max(0, (scheduledTime - audioCtx.currentTime) * 1000));
+          }
+          countInRemaining--;
+        } else if (flatBeats.length > 0) {
+          const isQuarterBeat = (currentSubStep % state.subdivision) === 0;
+          const quarterIdx = Math.floor(currentSubStep / state.subdivision) % beatsPerBar;
+          const isDownbeat = isQuarterBeat && quarterIdx === 0;
+
+          playMetronomeClick(scheduledTime, isDownbeat, !isQuarterBeat);
+
+          // Advance tab column on every eighth-note-equivalent step (or matched to subdivision)
+          const tabIdx = currentSubStep % flatBeats.length;
+          const item = flatBeats[tabIdx];
+          playBeatAudio(item.beat, scheduledTime, tab);
+
+          const delayMs = Math.max(0, (scheduledTime - audioCtx.currentTime) * 1000);
+          setTimeout(() => {
+            if (!state.isPlaying) return;
+            if (isQuarterBeat) flashBeatLed(quarterIdx, isDownbeat);
+            highlightActiveBeat(item.mIdx, item.bIdx);
+          }, delayMs);
+
+          currentSubStep++;
+        }
+
+        nextNoteTime += secondsPerSubStep;
+      }
+    }
+
+    function startPlayback() {
+      ensureAudioCtx();
+      const tab = getActiveTab();
+      const beatsPerBar = getBeatsPerBar(tab.timeSignature);
+      state.isPlaying = true;
+      currentSubStep = 0;
+      countInRemaining = state.countInEnabled ? beatsPerBar * state.subdivision : 0;
+      nextNoteTime = audioCtx.currentTime + 0.06;
+      schedulerTimer = setInterval(schedulerLoop, 25);
+      updatePlayButtonUI();
+    }
+
+    function stopPlayback() {
+      state.isPlaying = false;
+      if (schedulerTimer) {
+        clearInterval(schedulerTimer);
+        schedulerTimer = null;
+      }
+      highlightActiveBeat(-1, -1);
+      clearBeatLeds();
+      updatePlayButtonUI();
+    }
+
+    // Tap Tempo
+    let tapTimes = [];
+    function handleTapTempo() {
+      const now = performance.now();
+      if (tapTimes.length > 0 && now - tapTimes[tapTimes.length - 1] > 2000) {
+        tapTimes = [];
+      }
+      tapTimes.push(now);
+      if (tapTimes.length > 5) tapTimes.shift();
+      if (tapTimes.length >= 2) {
+        let sum = 0;
+        for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
+        const avgMs = sum / (tapTimes.length - 1);
+        const newBpm = Math.max(40, Math.min(220, Math.round(60000 / avgMs)));
+        setBpm(newBpm);
+      }
+    }
+
+    function setBpm(val) {
+      state.bpm = Math.max(40, Math.min(220, val));
+      document.getElementById('bpm-display').textContent = state.bpm;
+      document.getElementById('bpm-slider').value = state.bpm;
+      const tab = getActiveTab();
+      if (tab) {
+        tab.bpm = state.bpm;
+        saveTabs();
+      }
+    }
+
+    // =========================================================================
+    // 6. SVG CHORD DIAGRAM RENDERER
+    // =========================================================================
+    function createChordSVG(name) {
+      const voicing = CHORD_LIBRARY[name];
+      const w = 86, h = 98;
+      const padX = 14, padY = 24, gridW = 58, gridH = 58;
+      const stringGap = gridW / 5;
+      const fretGap = gridH / 4;
+
+      if (!voicing) {
+        return `
+          <div class="shrink-0 w-[96px] p-2 rounded-xl bg-[var(--background)] border border-[var(--border)] flex flex-col items-center justify-center text-center">
+            <span class="text-sm font-bold tab-font text-[var(--foreground)]">${escapeHtml(name)}</span>
+            <span class="text-xs text-[var(--muted-foreground)] mt-1">Custom</span>
+          </div>`;
+      }
+
+      let svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="block">`;
+      // Nut or fret indicator
+      if (voicing.baseFret === 1) {
+        svg += `<line x1="${padX}" y1="${padY}" x2="${padX + gridW}" y2="${padY}" stroke="var(--foreground)" stroke-width="3" />`;
+      } else {
+        svg += `<text x="2" y="${padY + 11}" font-size="12" fill="var(--muted-foreground)" class="tab-font">${voicing.baseFret}f</text>`;
+      }
+
+      // Frets
+      for (let f = 0; f <= 4; f++) {
+        const y = padY + f * fretGap;
+        svg += `<line x1="${padX}" y1="${y}" x2="${padX + gridW}" y2="${y}" stroke="var(--border)" stroke-width="1" />`;
+      }
+      // Strings
+      for (let s = 0; s < 6; s++) {
+        const x = padX + s * stringGap;
+        svg += `<line x1="${x}" y1="${padY}" x2="${x}" y2="${padY + gridH}" stroke="var(--muted-foreground)" stroke-width="1" opacity="0.7" />`;
+      }
+
+      // Finger dots / O / X
+      voicing.frets.forEach((fret, s) => {
+        const x = padX + s * stringGap;
+        if (fret === -1) {
+          svg += `<text x="${x}" y="${padY - 6}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)" class="tab-font">×</text>`;
+        } else if (fret === 0) {
+          svg += `<circle cx="${x}" cy="${padY - 10}" r="3.5" fill="none" stroke="var(--foreground)" stroke-width="1.3" />`;
+        } else {
+          const relFret = fret - voicing.baseFret + 1;
+          if (relFret >= 1 && relFret <= 4) {
+            const y = padY + (relFret - 0.5) * fretGap;
+            svg += `<circle cx="${x}" cy="${y}" r="5.5" fill="var(--primary)" />`;
+          }
+        }
+      });
+
+      svg += `</svg>`;
+
+      return `
+        <button type="button" onclick="strumChord('${escapeAttr(name)}')" class="shrink-0 px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors flex flex-col items-center group" title="Click to strum ${escapeAttr(name)}">
+          <span class="text-xs font-bold tab-font text-[var(--foreground)] group-hover:text-[var(--primary)]">${escapeHtml(name)}</span>
+          ${svg}
+        </button>`;
+    }
+
+    // =========================================================================
+    // 7. MAIN UI RENDERERS
+    // =========================================================================
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function escapeAttr(s) {
+      return String(s || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById('tab-list');
+      const q = state.searchQuery.toLowerCase();
+      const filtered = state.tabs.filter(t =>
+        t.title.toLowerCase().includes(q) ||
+        (t.artist || '').toLowerCase().includes(q) ||
+        (t.tuning || '').toLowerCase().includes(q) ||
+        (t.chords || []).some(c => c.toLowerCase().includes(q))
+      );
+
+      document.getElementById('lib-count').textContent = state.tabs.length;
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="p-4 text-center text-xs text-[var(--muted-foreground)]">No tabs match your search.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(tab => {
+        const active = tab.id === state.activeTabId;
+        const hasYt = Boolean(parseYouTubeId(tab.youtubeUrl));
+        return `
+          <button type="button" onclick="selectTab('${escapeAttr(tab.id)}')" class="w-full text-left p-2.5 rounded-xl border transition-colors ${active ? 'bg-[var(--primary)]/10 border-[var(--primary)]' : 'bg-transparent border-transparent hover:bg-[var(--secondary)]/60'}">
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-xs font-semibold text-[var(--foreground)] leading-snug line-clamp-1">${escapeHtml(tab.title)}</span>
+              ${hasYt ? '<span class="shrink-0 w-2 h-2 mt-1 rounded-full bg-[var(--error)]" title="Linked to YouTube"></span>' : ''}
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${escapeHtml(tab.artist || 'Custom Tab')}</div>
+            <div class="flex items-center gap-2 mt-1.5 text-xs text-[var(--muted-foreground)] tab-font">
+              <span>${tab.bpm} BPM</span>
+              <span>•</span>
+              <span>${tab.timeSignature || '4/4'}</span>
+              <span>•</span>
+              <span class="truncate">${tab.tuning === 'E A D G B E' ? 'Std' : tab.tuning.split(' ').slice(0, 2).join(' ')}</span>
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    function renderBeatLeds() {
+      const tab = getActiveTab();
+      const count = getBeatsPerBar(tab.timeSignature);
+      const container = document.getElementById('beat-leds');
+      container.innerHTML = Array.from({ length: count }, (_, i) =>
+        `<span class="beat-led w-2.5 h-2.5 rounded-full bg-[var(--border)]" data-led="${i}"></span>`
+      ).join('');
+    }
+
+    function flashBeatLed(idx, isDownbeat) {
+      document.querySelectorAll('.beat-led').forEach((el, i) => {
+        if (i === idx) {
+          el.classList.add('lit');
+          el.style.backgroundColor = isDownbeat ? 'var(--primary)' : 'var(--chart-2, var(--accent))';
+        } else {
+          el.classList.remove('lit');
+          el.style.backgroundColor = 'var(--border)';
+        }
+      });
+    }
+
+    function clearBeatLeds() {
+      document.querySelectorAll('.beat-led').forEach(el => {
+        el.classList.remove('lit');
+        el.style.backgroundColor = 'var(--border)';
+      });
+    }
+
+    function renderTechLegend() {
+      const container = document.getElementById('tech-legend');
+      container.innerHTML = TECHNIQUES.map(t => {
+        const active = state.activeTechFilter === t.key;
+        return `
+          <button type="button" onclick="toggleTechFilter('${t.key}')" class="px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1.5 transition-colors ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)]'}" title="${escapeAttr(t.desc)}">
+            <span class="tab-font font-bold">${t.symbol}</span>
+            <span>${t.label}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function beatMatchesTech(beat, tech) {
+      if (!tech) return false;
+      if (tech === 'bend') return Boolean(beat.bend);
+      if (tech === 'accent') return Boolean(beat.accent);
+      if (tech === 'vibrato') return Boolean(beat.vibrato);
+      if (tech === 'pm') return Boolean(beat.pm);
+      if (tech === 'ho') return Boolean(beat.ho);
+      if (tech === 'po') return Boolean(beat.po);
+      if (tech === 'slide') return Boolean(beat.slideUp || beat.slideDown);
+      if (tech === 'harmonic') return Boolean(beat.harmonic);
+      return false;
+    }
+
+    function buildRhythmSvg(beats) {
+      const n = beats.length || 8;
+      const W = 240;
+      const H = 28;
+      const colW = W / n;
+      const sounded = [];
+      for (let i = 0; i < n; i++) {
+        if (beats[i] && beats[i].notes && Object.keys(beats[i].notes).length > 0) {
+          sounded.push(i);
+        }
+      }
+      if (sounded.length === 0) {
+        return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-7 block overflow-visible"></svg>`;
+      }
+
+      const items = sounded.map((idx, pos) => {
+        const nextIdx = pos < sounded.length - 1 ? sounded[pos + 1] : n;
+        const dur = nextIdx - idx;
+        return { idx, dur, x: (idx + 0.5) * colW };
+      });
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-7 block overflow-visible">`;
+
+      // Group adjacent eighth notes (dur === 1) within each half-bar (0..3 and 4..7)
+      const beamed = new Set();
+      let g = [];
+      const flushGroup = () => {
+        if (g.length >= 2) {
+          const x1 = g[0].x;
+          const x2 = g[g.length - 1].x;
+          svg += `<line x1="${x1.toFixed(1)}" y1="22" x2="${x2.toFixed(1)}" y2="22" stroke="var(--muted-foreground)" stroke-width="2.4" stroke-linecap="square" />`;
+          g.forEach(it => beamed.add(it.idx));
+        }
+        g = [];
+      };
+
+      for (const it of items) {
+        if (it.dur === 1) {
+          if (g.length > 0) {
+            const prev = g[g.length - 1];
+            const sameHalf = (prev.idx < 4 && it.idx < 4) || (prev.idx >= 4 && it.idx >= 4);
+            if (it.idx !== prev.idx + 1 || !sameHalf) flushGroup();
+          }
+          g.push(it);
+        } else {
+          flushGroup();
+        }
+      }
+      flushGroup();
+
+      // Draw stems, flags, and dots
+      for (const it of items) {
+        const x = it.x.toFixed(1);
+        const topY = it.dur >= 4 ? 11 : 4;
+        svg += `<line x1="${x}" y1="${topY}" x2="${x}" y2="22" stroke="var(--muted-foreground)" stroke-width="1.4" />`;
+
+        if (it.dur === 1 && !beamed.has(it.idx)) {
+          // Single eighth flag
+          svg += `<path d="M ${x} 22 Q ${(it.x + 5).toFixed(1)} 19 ${(it.x + 6).toFixed(1)} 14" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-linecap="round" />`;
+        } else if (it.dur === 3 || it.dur === 6) {
+          // Dotted quarter / dotted half
+          svg += `<circle cx="${(it.x + 5).toFixed(1)}" cy="20" r="1.5" fill="var(--muted-foreground)" />`;
+        }
+      }
+
+      svg += `</svg>`;
+      return svg;
+    }
+
+    function buildBendArrowSvg(bendType) {
+      if (bendType === 'r') {
+        // Curved release arrow pointing down
+        return `<svg viewBox="0 0 14 20" class="w-3.5 h-5 inline-block shrink-0 overflow-visible -ml-0.5 pointer-events-none" aria-label="Bend release">
+          <path d="M 1 4 Q 9 4 10 15" fill="none" stroke="var(--warning)" stroke-width="1.6" stroke-linecap="round"/>
+          <polygon points="10,19 6.8,13.5 13.2,13.5" fill="var(--warning)"/>
+        </svg>`;
+      }
+      if (bendType === 'pb') {
+        // Straight upward pre-bend arrow
+        return `<svg viewBox="0 0 12 20" class="w-3 h-5 inline-block shrink-0 overflow-visible -ml-0.5 pointer-events-none" aria-label="Pre-bend">
+          <line x1="6" y1="16" x2="6" y2="5" stroke="var(--warning)" stroke-width="1.6" stroke-linecap="round"/>
+          <polygon points="6,1 2.8,6.5 9.2,6.5" fill="var(--warning)"/>
+        </svg>`;
+      }
+      // Standard guitar tab curved upward bend arrow (quarter, half, full, 1.5)
+      return `<svg viewBox="0 0 14 20" class="w-3.5 h-5 inline-block shrink-0 overflow-visible -ml-0.5 -mt-1.5 pointer-events-none" aria-label="Bend up">
+        <path d="M 1 16 Q 9 16 10 5" fill="none" stroke="var(--warning)" stroke-width="1.6" stroke-linecap="round"/>
+        <polygon points="10,1 6.8,6.5 13.2,6.5" fill="var(--warning)"/>
+      </svg>`;
+    }
+
+    function renderTabMeasures() {
+      const tab = getActiveTab();
+      const container = document.getElementById('tab-measures-container');
+      const stringLabels = (tab.tuning || 'E A D G B E').split(' ').reverse();
+      if (stringLabels.length === 6) {
+        stringLabels[0] = stringLabels[0].toLowerCase();
+      }
+
+      const loopMin = Math.min(state.loopStart, state.loopEnd);
+      const loopMax = Math.max(state.loopStart, state.loopEnd);
+
+      // Group measures by section
+      const sectionGroups = [];
+      let currentGroup = null;
+      tab.measures.forEach((measure, mIdx) => {
+        if (measure.section || !currentGroup) {
+          currentGroup = {
+            title: measure.section || (sectionGroups.length === 0 ? 'Tablature' : ''),
+            startIdx: mIdx,
+            items: []
+          };
+          sectionGroups.push(currentGroup);
+        }
+        currentGroup.items.push({ measure, mIdx });
+      });
+
+      const BARS_PER_ROW = 4;
+
+      container.innerHTML = sectionGroups.map((group, gIdx) => {
+        const endIdx = group.items[group.items.length - 1].mIdx;
+        const rangeText = group.startIdx === endIdx ? `m. ${group.startIdx + 1}` : `mm. ${group.startIdx + 1}–${endIdx + 1}`;
+
+        // Chunk this section's measures into rows of 4
+        const rows = [];
+        for (let i = 0; i < group.items.length; i += BARS_PER_ROW) {
+          rows.push(group.items.slice(i, i + BARS_PER_ROW));
+        }
+
+        const rowsHtml = rows.map(rowItems => {
+          const measuresHtml = rowItems.map(({ measure, mIdx }) => {
+            const inLoop = state.loopEnabled && mIdx >= loopMin && mIdx <= loopMax;
+            const isLastOfSong = mIdx === tab.measures.length - 1;
+            const isSelectedMeasure = state.selectedPos && state.selectedPos.mIdx === mIdx;
+
+            const beatsHtml = measure.beats.map((beat, bIdx) => {
+              const isSelected = isSelectedMeasure && state.selectedPos.bIdx === bIdx;
+              const techMatch = beatMatchesTech(beat, state.activeTechFilter);
+
+              // Chord label directly above beat
+              const chordHtml = beat.chord
+                ? `<span class="px-1 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-bold tab-font text-xs leading-none">${escapeHtml(beat.chord)}</span>`
+                : '';
+
+              // Articulations right above strings
+              let artParts = [];
+              if (beat.accent) artParts.push(`<span class="font-bold text-[var(--accent)]" title="Accent">&gt;</span>`);
+              if (beat.bend) {
+                const bendLabel = beat.bend === 'r' ? 'rel' : beat.bend;
+                artParts.push(`<span class="font-semibold text-[var(--warning)]" title="Bend ${escapeAttr(beat.bend)}">${escapeHtml(bendLabel)}</span>`);
+              }
+              if (beat.vibrato) artParts.push(`<span class="font-bold text-[var(--muted-foreground)] tracking-tighter" title="Vibrato">~~~</span>`);
+              if (beat.pm) artParts.push(`<span class="text-[var(--muted-foreground)] font-semibold" title="Palm Mute">PM</span>`);
+              if (beat.ho) artParts.push(`<span class="text-[var(--primary)] font-bold" title="Hammer-on">h</span>`);
+              if (beat.po) artParts.push(`<span class="text-[var(--primary)] font-bold" title="Pull-off">p</span>`);
+              if (beat.slideUp) artParts.push(`<span class="text-[var(--accent)] font-bold" title="Slide up">/</span>`);
+              if (beat.slideDown) artParts.push(`<span class="text-[var(--accent)] font-bold" title="Slide down">\\</span>`);
+              if (beat.harmonic) artParts.push(`<span class="text-[var(--primary)] font-bold" title="Harmonic">◇</span>`);
+
+              // Determine which string receives the bend arrow (for unison bends, the lower-pitched / larger index string bends up to match the higher string)
+              const noteStrings = beat.notes ? Object.keys(beat.notes).map(Number) : [];
+              const bendTargetString = beat.bend && noteStrings.length > 0 ? Math.max(...noteStrings) : -1;
+
+              // 6 Compact string rows (18px each)
+              const stringsHtml = [0, 1, 2, 3, 4, 5].map(sIdx => {
+                const val = beat.notes && beat.notes[sIdx];
+                let noteEl = '';
+                if (val !== undefined && val !== '') {
+                  const isBentHere = beat.bend && sIdx === bendTargetString;
+                  let pillClasses = 'bg-[var(--card)] text-[var(--foreground)]';
+                  if (beat.harmonic) pillClasses = 'bg-[var(--card)] text-[var(--primary)] ring-1 ring-[var(--primary)]';
+                  else if (isBentHere) pillClasses = 'bg-[var(--card)] text-[var(--warning)] font-extrabold';
+                  else if (val === 'x' || val === 'X') pillClasses = 'bg-[var(--card)] text-[var(--error)] font-bold';
+                  else if (beat.accent) pillClasses = 'bg-[var(--card)] text-[var(--foreground)] font-extrabold';
+
+                  const displayVal = beat.harmonic ? `‹${escapeHtml(val)}›` : escapeHtml(val);
+                  const bendSvg = isBentHere ? buildBendArrowSvg(beat.bend) : '';
+                  noteEl = `<span class="note-pill relative z-10 inline-flex items-center px-0.5 rounded text-xs tab-font font-bold leading-none ${pillClasses}"><span>${displayVal}</span>${bendSvg}</span>`;
+                }
+                return `
+                  <div class="relative h-[18px] flex items-center justify-center">
+                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-[var(--border)]"></div>
+                    ${noteEl}
+                  </div>`;
+              }).join('');
+
+              return `
+                <div data-m="${mIdx}" data-b="${bIdx}" onclick="selectBeat(${mIdx}, ${bIdx})" class="beat-col flex-1 min-w-[22px] cursor-pointer flex flex-col justify-between ${isSelected ? 'selected-beat' : ''} ${techMatch ? 'tech-highlight' : ''}">
+                  <div class="h-5 flex items-end justify-center whitespace-nowrap pb-0.5">${chordHtml}</div>
+                  <div class="h-4 flex items-center justify-center gap-0.5 text-xs tab-font leading-none whitespace-nowrap">${artParts.join('')}</div>
+                  <div>${stringsHtml}</div>
+                </div>`;
+            }).join('');
+
+            const rhythmSvg = buildRhythmSvg(measure.beats);
+
+            return `
+              <div id="measure-${mIdx}" class="measure-card flex-1 min-w-[190px] flex flex-col border-r ${isLastOfSong ? 'border-r-4 border-double border-[var(--muted-foreground)]' : 'border-[var(--border)]'} ${inLoop ? 'bg-[var(--primary)]/8' : ''}">
+                <div class="flex items-center justify-between px-1.5 pt-1">
+                  <button type="button" onclick="handleMeasureLoopClick(${mIdx})" class="px-1 py-0.5 rounded text-xs tab-font leading-none font-semibold ${inLoop ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--link,var(--primary))] hover:bg-[var(--secondary)]'}" title="Click to toggle loop range on Measure ${mIdx + 1}">
+                    ${mIdx + 1}
+                  </button>
+                  ${state.editMode && tab.measures.length > 1 ? `<button type="button" onclick="deleteMeasure(${mIdx})" class="text-xs text-[var(--error)] hover:underline leading-none">×</button>` : ''}
+                </div>
+                <div class="flex flex-1 px-0.5">
+                  ${beatsHtml}
+                </div>
+                <div class="px-0.5 pt-0.5 pb-1">
+                  ${rhythmSvg}
+                </div>
+              </div>`;
+          }).join('');
+
+          return `
+            <div class="overflow-x-auto">
+              <div class="flex items-stretch min-w-[780px] border-t border-b border-[var(--border)]/50 py-1">
+                <!-- Left TAB Clef + String Labels -->
+                <div class="w-11 shrink-0 flex items-stretch border-r-2 border-[var(--muted-foreground)]/60 pr-1.5 pl-1 select-none">
+                  <div class="flex flex-col justify-between flex-1">
+                    <div class="h-[22px]"></div>
+                    <div class="h-5"></div>
+                    <div class="h-4"></div>
+                    <div class="flex items-center justify-between h-[108px]">
+                      <div class="flex flex-col justify-around h-full text-xs font-bold text-[var(--muted-foreground)] leading-none pr-1">
+                        <span>T</span><span>A</span><span>B</span>
+                      </div>
+                      <div class="flex flex-col justify-between h-full">
+                        ${stringLabels.map(l => `<div class="h-[18px] flex items-center justify-end text-xs tab-font text-[var(--muted-foreground)] leading-none">${escapeHtml(l)}</div>`).join('')}
+                      </div>
+                    </div>
+                    <div class="h-7"></div>
+                  </div>
+                </div>
+                <!-- 4 Measures in Row -->
+                <div class="flex flex-1">
+                  ${measuresHtml}
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="px-4 py-2 border-b border-[var(--border)]/70 flex items-center justify-between">
+              <span class="text-xs font-semibold text-[var(--accent)]">${gIdx + 1}. ${escapeHtml(group.title)}</span>
+              <span class="text-xs tab-font text-[var(--muted-foreground)]">${rangeText}</span>
+            </div>
+            <div class="p-2 sm:p-3 space-y-3">
+              ${rowsHtml}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderSectionJumpBar() {
+      const tab = getActiveTab();
+      const bar = document.getElementById('section-jump-bar');
+      const sections = tab.measures
+        .map((m, idx) => m.section ? { label: m.section, mIdx: idx } : null)
+        .filter(Boolean);
+      if (sections.length <= 1) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      bar.innerHTML = sections.map(s =>
+        `<button type="button" onclick="scrollToMeasure(${s.mIdx})" class="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-medium text-[var(--foreground)] transition-colors whitespace-nowrap">
+          ${escapeHtml(s.label)} <span class="tab-font text-[var(--muted-foreground)]">M${s.mIdx + 1}</span>
+        </button>`
+      ).join('');
+    }
+
+    function scrollToMeasure(mIdx) {
+      const el = document.getElementById(`measure-${mIdx}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderActiveTab() {
+      const tab = getActiveTab();
+      if (!tab) return;
+
+      document.getElementById('song-title').textContent = tab.title;
+      document.getElementById('song-artist').textContent = tab.artist || 'Custom Tab';
+      document.getElementById('song-tuning-badge').textContent = tab.tuning === 'E A D G B E' ? 'Standard (E A D G B E)' : tab.tuning;
+      document.getElementById('song-difficulty-badge').textContent = tab.difficulty || 'Intermediate';
+      document.getElementById('song-key').textContent = `Key: ${tab.key || '—'}`;
+      document.getElementById('song-measures-count').textContent = `${tab.measures.length} measure${tab.measures.length === 1 ? '' : 's'} • ${tab.timeSignature || '4/4'}`;
+
+      const capoBadge = document.getElementById('song-capo-badge');
+      if (tab.capo && tab.capo > 0) {
+        capoBadge.textContent = `Capo ${tab.capo}`;
+        capoBadge.classList.remove('hidden');
+      } else {
+        capoBadge.classList.add('hidden');
+      }
+
+      // YouTube Card
+      const ytCard = document.getElementById('yt-card');
+      const ytId = parseYouTubeId(tab.youtubeUrl);
+      if (ytId) {
+        ytCard.classList.remove('hidden');
+        document.getElementById('yt-label').textContent = `YouTube • ${ytId}`;
+        document.getElementById('yt-open-link').href = tab.youtubeUrl;
+        const tsEl = document.getElementById('yt-timestamps');
+        if (tab.timestamps && tab.timestamps.length > 0) {
+          tsEl.innerHTML = tab.timestamps.map(ts =>
+            `<a href="https://youtu.be/${ytId}?t=${ts.seconds}" target="_blank" rel="noopener noreferrer" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-80 tab-font">${escapeHtml(ts.time)} ${escapeHtml(ts.label)}</a>`
+          ).join('');
+        } else {
+          tsEl.innerHTML = `<span class="text-[var(--muted-foreground)]">Linked source video</span>`;
+        }
+      } else {
+        ytCard.classList.add('hidden');
+      }
+
+      // BPM & Metronome
+      state.bpm = tab.bpm || 96;
+      document.getElementById('bpm-display').textContent = state.bpm;
+      document.getElementById('bpm-slider').value = state.bpm;
+      renderBeatLeds();
+
+      // Chords Strip
+      const chordsSet = new Set(tab.chords || []);
+      tab.measures.forEach(m => m.beats.forEach(b => { if (b.chord) chordsSet.add(b.chord); }));
+      const chordsArr = Array.from(chordsSet);
+      const chordsSection = document.getElementById('chords-section');
+      if (chordsArr.length > 0) {
+        chordsSection.classList.remove('hidden');
+        document.getElementById('chord-diagrams').innerHTML = chordsArr.map(createChordSVG).join('');
+      } else {
+        chordsSection.classList.add('hidden');
+      }
+
+      // Notes
+      const notesSec = document.getElementById('song-notes-section');
+      if (tab.notes && tab.notes.trim()) {
+        notesSec.classList.remove('hidden');
+        document.getElementById('song-notes').textContent = tab.notes;
+      } else {
+        notesSec.classList.add('hidden');
+      }
+
+      renderTechLegend();
+      renderSectionJumpBar();
+      renderTabMeasures();
+      renderInspector();
+      renderSidebar();
+      updateLoopUI();
+    }
+
+    function highlightActiveBeat(mIdx, bIdx) {
+      document.querySelectorAll('.beat-col.active-beat').forEach(el => el.classList.remove('active-beat'));
+      if (mIdx >= 0 && bIdx >= 0) {
+        const el = document.querySelector(`.beat-col[data-m="${mIdx}"][data-b="${bIdx}"]`);
+        if (el) {
+          el.classList.add('active-beat');
+        }
+      }
+    }
+
+    function renderInspector() {
+      const posEl = document.getElementById('inspector-pos');
+      const bodyEl = document.getElementById('inspector-body');
+      const editorPanel = document.getElementById('beat-editor-panel');
+      const tab = getActiveTab();
+
+      if (!state.selectedPos || !tab.measures[state.selectedPos.mIdx]) {
+        posEl.textContent = 'Click any beat';
+        bodyEl.innerHTML = 'Select a beat in the tablature below to inspect exact string pitches, bend targets, accents, chord voicings, or edit frets.';
+        editorPanel.classList.add('hidden');
+        return;
+      }
+
+      const { mIdx, bIdx } = state.selectedPos;
+      const beat = tab.measures[mIdx].beats[bIdx];
+      posEl.textContent = `M${mIdx + 1} • Step ${bIdx + 1}`;
+
+      const tuning = TUNING_MIDI[tab.tuning] || TUNING_MIDI['E A D G B E'];
+      const stringNames = (tab.tuning || 'E A D G B E').split(' ').reverse();
+      stringNames[0] = stringNames[0].toLowerCase();
+
+      const noteEntries = Object.entries(beat.notes || {});
+      const notesSummary = noteEntries.length > 0
+        ? noteEntries.map(([sIdx, fret]) => {
+            const s = Number(sIdx);
+            if (fret === 'x' || fret === 'X') return `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] tab-font">${stringNames[s]}: muted</span>`;
+            const fNum = parseInt(fret, 10);
+            const pitch = !isNaN(fNum) ? midiToNoteName(tuning[s] + fNum + (tab.capo || 0)) : '';
+            return `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)] tab-font font-semibold">${stringNames[s]}:${fret} (${pitch})</span>`;
+          }).join(' ')
+        : '<span class="text-[var(--muted-foreground)]">Rest (no notes)</span>';
+
+      const details = [];
+      if (beat.chord) details.push(`Chord: <strong class="text-[var(--primary)]">${escapeHtml(beat.chord)}</strong>`);
+      if (beat.bend) details.push(`Bend: <strong class="text-[var(--warning)]">${escapeHtml(beat.bend)}</strong>`);
+      if (beat.accent) details.push(`<strong class="text-[var(--error)]">Accented (&gt;)</strong>`);
+      if (beat.vibrato) details.push(`Vibrato (~~~)`);
+      if (beat.pm) details.push(`Palm Muted (P.M.)`);
+      if (beat.ho) details.push(`Hammer-on (h)`);
+      if (beat.po) details.push(`Pull-off (p)`);
+      if (beat.slideUp) details.push(`Slide Up (/)`);
+      if (beat.slideDown) details.push(`Slide Down (\\)`);
+      if (beat.harmonic) details.push(`Natural Harmonic (◇)`);
+
+      bodyEl.innerHTML = `
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap gap-1">${notesSummary}</div>
+          ${details.length ? `<div class="text-[var(--foreground)]">${details.join(' • ')}</div>` : ''}
+          ${beat.tip ? `<div class="text-[var(--muted-foreground)] italic">"${escapeHtml(beat.tip)}"</div>` : ''}
+        </div>`;
+
+      // Sync Edit Mode panel if open
+      if (state.editMode) {
+        editorPanel.classList.remove('hidden');
+        document.getElementById('editor-beat-title').textContent = `Editing M${mIdx + 1} • Step ${bIdx + 1}`;
+        const grid = document.getElementById('editor-strings-grid');
+        grid.innerHTML = [0, 1, 2, 3, 4, 5].map(sIdx => `
+          <label class="text-center space-y-1">
+            <span class="block text-xs tab-font font-semibold text-[var(--muted-foreground)]">${stringNames[sIdx]}</span>
+            <input type="text" maxlength="2" data-edit-string="${sIdx}" value="${escapeAttr((beat.notes && beat.notes[sIdx]) ?? '')}" placeholder="-" class="w-full text-center py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs tab-font font-bold focus:outline-none focus:border-[var(--primary)]" />
+          </label>
+        `).join('');
+
+        grid.querySelectorAll('input').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const sIdx = Number(inp.dataset.editString);
+            const v = inp.value.trim();
+            if (!beat.notes) beat.notes = {};
+            if (v === '') delete beat.notes[sIdx];
+            else beat.notes[sIdx] = v;
+            saveTabs();
+            renderTabMeasures();
+            renderInspectorOnlySummary();
+          });
+        });
+
+        document.getElementById('ed-chord').value = beat.chord || '';
+        document.getElementById('ed-bend').value = beat.bend || '';
+        document.getElementById('ed-accent').checked = Boolean(beat.accent);
+        document.getElementById('ed-vibrato').checked = Boolean(beat.vibrato);
+        document.getElementById('ed-pm').checked = Boolean(beat.pm);
+        document.getElementById('ed-ho').checked = Boolean(beat.ho);
+        document.getElementById('ed-po').checked = Boolean(beat.po);
+        document.getElementById('ed-slide-up').checked = Boolean(beat.slideUp);
+        document.getElementById('ed-slide-down').checked = Boolean(beat.slideDown);
+        document.getElementById('ed-harmonic').checked = Boolean(beat.harmonic);
+        document.getElementById('ed-note-tip').value = beat.tip || '';
+      } else {
+        editorPanel.classList.add('hidden');
+      }
+    }
+
+    function renderInspectorOnlySummary() {
+      // Lightweight re-render without resetting focus inside inputs
+      const tab = getActiveTab();
+      if (!state.selectedPos) return;
+      const { mIdx, bIdx } = state.selectedPos;
+      const beat = tab.measures[mIdx].beats[bIdx];
+      const tuning = TUNING_MIDI[tab.tuning] || TUNING_MIDI['E A D G B E'];
+      const stringNames = (tab.tuning || 'E A D G B E').split(' ').reverse();
+      stringNames[0] = stringNames[0].toLowerCase();
+      const noteEntries = Object.entries(beat.notes || {});
+      document.getElementById('inspector-body').innerHTML = noteEntries.length > 0
+        ? `<div class="flex flex-wrap gap-1">${noteEntries.map(([sIdx, fret]) => {
+            const s = Number(sIdx);
+            const fNum = parseInt(fret, 10);
+            const pitch = !isNaN(fNum) ? midiToNoteName(tuning[s] + fNum + (tab.capo || 0)) : 'muted';
+            return `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] tab-font font-semibold">${stringNames[s]}:${fret} (${pitch})</span>`;
+          }).join('')}</div>`
+        : '<span class="text-[var(--muted-foreground)]">Rest (no notes)</span>';
+    }
+
+    // =========================================================================
+    // 8. INTERACTIONS & EVENT HANDLERS
+    // =========================================================================
+    function selectTab(id) {
+      stopPlayback();
+      state.activeTabId = id;
+      state.selectedPos = null;
+      state.loopEnabled = false;
+      state.loopStart = 0;
+      state.loopEnd = 0;
+      renderActiveTab();
+      closeMobileSidebar();
+    }
+
+    function selectBeat(mIdx, bIdx) {
+      state.selectedPos = { mIdx, bIdx };
+      const tab = getActiveTab();
+      const beat = tab.measures[mIdx].beats[bIdx];
+      if (!state.isPlaying && beat && Object.keys(beat.notes || {}).length > 0) {
+        ensureAudioCtx();
+        playBeatAudio(beat, audioCtx.currentTime, tab, true);
+      }
+      renderTabMeasures();
+      renderInspector();
+    }
+
+    function toggleTechFilter(key) {
+      state.activeTechFilter = state.activeTechFilter === key ? null : key;
+      renderTechLegend();
+      renderTabMeasures();
+    }
+
+    let loopClickStage = 0;
+    function handleMeasureLoopClick(mIdx) {
+      if (!state.loopEnabled) {
+        state.loopEnabled = true;
+        state.loopStart = mIdx;
+        state.loopEnd = mIdx;
+        loopClickStage = 1;
+      } else if (loopClickStage === 1) {
+        state.loopEnd = mIdx;
+        loopClickStage = 0;
+      } else {
+        state.loopStart = mIdx;
+        state.loopEnd = mIdx;
+        loopClickStage = 1;
+      }
+      updateLoopUI();
+      renderTabMeasures();
+    }
+
+    function updateLoopUI() {
+      const btn = document.getElementById('btn-toggle-loop');
+      const lbl = document.getElementById('loop-range-label');
+      btn.dataset.active = String(state.loopEnabled);
+      styleToggleBtn(btn, state.loopEnabled);
+      if (state.loopEnabled) {
+        const a = Math.min(state.loopStart, state.loopEnd) + 1;
+        const b = Math.max(state.loopStart, state.loopEnd) + 1;
+        lbl.textContent = a === b ? `M${a}` : `M${a}-M${b}`;
+        lbl.classList.remove('hidden');
+      } else {
+        lbl.classList.add('hidden');
+      }
+    }
+
+    function styleToggleBtn(btn, active) {
+      if (active) {
+        btn.classList.add('border-[var(--primary)]', 'bg-[var(--primary)]/10', 'text-[var(--foreground)]');
+        btn.classList.remove('border-[var(--border)]', 'bg-[var(--background)]', 'text-[var(--muted-foreground)]');
+      } else {
+        btn.classList.remove('border-[var(--primary)]', 'bg-[var(--primary)]/10', 'text-[var(--foreground)]');
+        btn.classList.add('border-[var(--border)]', 'bg-[var(--background)]', 'text-[var(--muted-foreground)]');
+      }
+    }
+
+    function updatePlayButtonUI() {
+      document.getElementById('icon-play').classList.toggle('hidden', state.isPlaying);
+      document.getElementById('icon-pause').classList.toggle('hidden', !state.isPlaying);
+      document.getElementById('play-label').textContent = state.isPlaying ? 'Pause' : 'Play';
+    }
+
+    function deleteMeasure(mIdx) {
+      const tab = getActiveTab();
+      if (tab.measures.length <= 1) return;
+      tab.measures.splice(mIdx, 1);
+      state.selectedPos = null;
+      saveTabs();
+      renderActiveTab();
+    }
+
+    // Bind beat editor fields
+    function bindBeatEditorInputs() {
+      const bindField = (id, prop, isCheck = false) => {
+        const el = document.getElementById(id);
+        el.addEventListener(isCheck ? 'change' : 'input', () => {
+          if (!state.selectedPos) return;
+          const tab = getActiveTab();
+          const beat = tab.measures[state.selectedPos.mIdx].beats[state.selectedPos.bIdx];
+          const val = isCheck ? el.checked : el.value.trim();
+          if (val) beat[prop] = val;
+          else delete beat[prop];
+          saveTabs();
+          renderTabMeasures();
+          if (prop === 'chord') {
+            const chordsSet = new Set(tab.chords || []);
+            tab.measures.forEach(m => m.beats.forEach(b => { if (b.chord) chordsSet.add(b.chord); }));
+            document.getElementById('chord-diagrams').innerHTML = Array.from(chordsSet).map(createChordSVG).join('');
+          }
+        });
+      };
+      bindField('ed-chord', 'chord');
+      bindField('ed-bend', 'bend', true);
+      bindField('ed-accent', 'accent', true);
+      bindField('ed-vibrato', 'vibrato', true);
+      bindField('ed-pm', 'pm', true);
+      bindField('ed-ho', 'ho', true);
+      bindField('ed-po', 'po', true);
+      bindField('ed-slide-up', 'slideUp', true);
+      bindField('ed-slide-down', 'slideDown', true);
+      bindField('ed-harmonic', 'harmonic', true);
+      bindField('ed-note-tip', 'tip');
+
+      document.getElementById('btn-clear-beat').addEventListener('click', () => {
+        if (!state.selectedPos) return;
+        const tab = getActiveTab();
+        tab.measures[state.selectedPos.mIdx].beats[state.selectedPos.bIdx] = { notes: {} };
+        saveTabs();
+        renderTabMeasures();
+        renderInspector();
+      });
+    }
+
+    // Modal Helpers
+    function openAddModal(editTab = null) {
+      const modal = document.getElementById('modal-add-tab');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const asciiBlock = document.getElementById('ascii-import-block');
+      if (editTab) {
+        document.getElementById('modal-title').textContent = 'Edit Song Info & YouTube Link';
+        document.getElementById('f-edit-id').value = editTab.id;
+        document.getElementById('f-yt-url').value = editTab.youtubeUrl || '';
+        document.getElementById('f-title').value = editTab.title || '';
+        document.getElementById('f-artist').value = editTab.artist || '';
+        document.getElementById('f-bpm').value = editTab.bpm || 96;
+        document.getElementById('f-timesig').value = editTab.timeSignature || '4/4';
+        document.getElementById('f-tuning').value = editTab.tuning || 'E A D G B E';
+        document.getElementById('f-difficulty').value = editTab.difficulty || 'Intermediate';
+        document.getElementById('f-chords').value = (editTab.chords || []).join(', ');
+        document.getElementById('f-timestamps').value = (editTab.timestamps || []).map(t => `${t.time} ${t.label}`).join(', ');
+        document.getElementById('f-notes').value = editTab.notes || '';
+        document.getElementById('f-ascii').value = '';
+        asciiBlock.classList.add('hidden');
+      } else {
+        document.getElementById('modal-title').textContent = 'Add New Guitar Tab';
+        document.getElementById('form-add-tab').reset();
+        document.getElementById('f-edit-id').value = '';
+        asciiBlock.classList.remove('hidden');
+      }
+      updateYtUrlStatus();
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('modal-add-tab');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateYtUrlStatus() {
+      const url = document.getElementById('f-yt-url').value.trim();
+      const status = document.getElementById('yt-url-status');
+      const id = parseYouTubeId(url);
+      if (!url) {
+        status.textContent = 'Optional — links video & timestamps';
+        status.className = 'font-normal text-[var(--muted-foreground)]';
+      } else if (id) {
+        status.textContent = `✓ Detected YouTube ID: ${id}`;
+        status.className = 'font-medium text-[var(--success)]';
+      } else {
+        status.textContent = 'Enter a valid youtube.com or youtu.be link';
+        status.className = 'font-medium text-[var(--warning)]';
+      }
+    }
+
+    // Mobile Sidebar Helpers
+    function openMobileSidebar() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    }
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION
+    // =========================================================================
+    function init() {
+      // Load saved palette (default: warm-dark)
+      let savedPalette = 'warm-dark';
+      try {
+        savedPalette = localStorage.getItem('fretboard_palette') || 'warm-dark';
+      } catch (e) {}
+      document.body.dataset.palette = savedPalette;
+      document.getElementById('theme-label').textContent = savedPalette === 'warm-dark' ? 'Warm Paper' : 'Warm Dark';
+
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        const next = document.body.dataset.palette === 'warm-dark' ? 'warm-paper' : 'warm-dark';
+        document.body.dataset.palette = next;
+        try {
+          localStorage.setItem('fretboard_palette', next);
+        } catch (e) {}
+        document.getElementById('theme-label').textContent = next === 'warm-dark' ? 'Warm Paper' : 'Warm Dark';
+      });
+
+      loadTabs();
+      state.activeTabId = state.tabs[0].id;
+
+      // Style initial toggle buttons
+      styleToggleBtn(document.getElementById('btn-toggle-click'), state.clickEnabled);
+      styleToggleBtn(document.getElementById('btn-toggle-guitar'), state.guitarEnabled);
+      styleToggleBtn(document.getElementById('btn-toggle-countin'), state.countInEnabled);
+      styleToggleBtn(document.getElementById('btn-toggle-loop'), state.loopEnabled);
+
+      renderActiveTab();
+      bindBeatEditorInputs();
+
+      // Header buttons
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', openMobileSidebar);
+      document.getElementById('btn-close-sidebar').addEventListener('click', closeMobileSidebar);
+      document.getElementById('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
+
+      document.getElementById('btn-add-tab').addEventListener('click', () => openAddModal(null));
+      document.getElementById('btn-close-modal').addEventListener('click', closeAddModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeAddModal);
+      document.getElementById('f-yt-url').addEventListener('input', updateYtUrlStatus);
+
+      document.getElementById('btn-edit-mode').addEventListener('click', () => {
+        state.editMode = !state.editMode;
+        document.getElementById('edit-toolbar').classList.toggle('hidden', !state.editMode);
+        document.getElementById('edit-mode-label').textContent = state.editMode ? 'Done Editing' : 'Edit Tab';
+        if (state.editMode && !state.selectedPos) {
+          state.selectedPos = { mIdx: 0, bIdx: 0 };
+        }
+        renderTabMeasures();
+        renderInspector();
+      });
+
+      document.getElementById('btn-add-measure').addEventListener('click', () => {
+        const tab = getActiveTab();
+        tab.measures.push({
+          section: '',
+          beats: Array.from({ length: 8 }, () => ({ notes: {} }))
+        });
+        saveTabs();
+        renderActiveTab();
+      });
+
+      document.getElementById('btn-edit-meta').addEventListener('click', () => {
+        openAddModal(getActiveTab());
+      });
+
+      document.getElementById('btn-delete-song').addEventListener('click', () => {
+        if (state.tabs.length <= 1) return;
+        const tab = getActiveTab();
+        state.tabs = state.tabs.filter(t => t.id !== tab.id);
+        state.activeTabId = state.tabs[0].id;
+        state.selectedPos = null;
+        saveTabs();
+        renderActiveTab();
+      });
+
+      // Search
+      document.getElementById('search-tabs').addEventListener('input', e => {
+        state.searchQuery = e.target.value;
+        renderSidebar();
+      });
+
+      // Transport & Metronome controls
+      document.getElementById('btn-play').addEventListener('click', () => {
+        if (state.isPlaying) stopPlayback();
+        else startPlayback();
+      });
+      document.getElementById('btn-stop').addEventListener('click', stopPlayback);
+      document.getElementById('btn-bpm-down').addEventListener('click', () => setBpm(state.bpm - 2));
+      document.getElementById('btn-bpm-up').addEventListener('click', () => setBpm(state.bpm + 2));
+      document.getElementById('bpm-slider').addEventListener('input', e => setBpm(Number(e.target.value)));
+      document.getElementById('btn-tap-tempo').addEventListener('click', handleTapTempo);
+
+      document.getElementById('select-speed').addEventListener('change', e => {
+        state.speedMultiplier = parseFloat(e.target.value);
+      });
+      document.getElementById('select-subdiv').addEventListener('change', e => {
+        state.subdivision = parseInt(e.target.value, 10);
+      });
+
+      document.getElementById('btn-toggle-click').addEventListener('click', e => {
+        state.clickEnabled = !state.clickEnabled;
+        styleToggleBtn(e.currentTarget, state.clickEnabled);
+        e.currentTarget.querySelector('span').style.backgroundColor = state.clickEnabled ? 'var(--success)' : 'var(--muted-foreground)';
+      });
+
+      document.getElementById('btn-toggle-guitar').addEventListener('click', e => {
+        state.guitarEnabled = !state.guitarEnabled;
+        styleToggleBtn(e.currentTarget, state.guitarEnabled);
+        e.currentTarget.querySelector('span').style.backgroundColor = state.guitarEnabled ? 'var(--success)' : 'var(--muted-foreground)';
+      });
+
+      document.getElementById('btn-toggle-countin').addEventListener('click', e => {
+        state.countInEnabled = !state.countInEnabled;
+        styleToggleBtn(e.currentTarget, state.countInEnabled);
+      });
+
+      document.getElementById('btn-toggle-loop').addEventListener('click', () => {
+        state.loopEnabled = !state.loopEnabled;
+        const tab = getActiveTab();
+        if (state.loopEnabled && state.loopEnd >= tab.measures.length) {
+          state.loopStart = 0;
+          state.loopEnd = 0;
+        }
+        updateLoopUI();
+        renderTabMeasures();
+      });
+
+      document.getElementById('btn-toggle-chords').addEventListener('click', e => {
+        state.chordsVisible = !state.chordsVisible;
+        document.getElementById('chord-diagrams').classList.toggle('hidden', !state.chordsVisible);
+        e.target.textContent = state.chordsVisible ? 'Hide' : 'Show';
+      });
+
+      // Insert sample ASCII in modal
+      document.getElementById('btn-insert-sample-ascii').addEventListener('click', () => {
+        document.getElementById('f-ascii').value =
+`e|---5>---8b~---8p5---<12>---|---5---7/9---7\\5---5~---|
+B|---5--------------8b-------|---5--------------------|
+G|---5-----------------------|---5--------------------|
+D|---7-----------------------|---7--------------------|
+A|---------------------------|------------------------|
+E|---------------------------|------------------------|`;
+      });
+
+      // Submit Add/Edit Form
+      document.getElementById('form-add-tab').addEventListener('submit', e => {
+        e.preventDefault();
+        const editId = document.getElementById('f-edit-id').value;
+        const chordsRaw = document.getElementById('f-chords').value;
+        const chords = chordsRaw.split(',').map(c => c.trim()).filter(Boolean);
+        const timestamps = parseTimestampsInput(document.getElementById('f-timestamps').value);
+
+        if (editId) {
+          const existing = state.tabs.find(t => t.id === editId);
+          if (existing) {
+            existing.title = document.getElementById('f-title').value.trim();
+            existing.artist = document.getElementById('f-artist').value.trim();
+            existing.youtubeUrl = document.getElementById('f-yt-url').value.trim();
+            existing.bpm = parseInt(document.getElementById('f-bpm').value, 10) || 96;
+            existing.timeSignature = document.getElementById('f-timesig').value;
+            existing.tuning = document.getElementById('f-tuning').value;
+            existing.difficulty = document.getElementById('f-difficulty').value;
+            existing.chords = chords;
+            existing.timestamps = timestamps;
+            existing.notes = document.getElementById('f-notes').value.trim();
+            saveTabs();
+            renderActiveTab();
+          }
+          closeAddModal();
+          return;
+        }
+
+        const ascii = document.getElementById('f-ascii').value.trim();
+        let measures = ascii ? parseAsciiTab(ascii) : null;
+        if (!measures) {
+          measures = [
+            { section: 'Main Riff', beats: Array.from({ length: 8 }, () => ({ notes: {} })) },
+            { section: '', beats: Array.from({ length: 8 }, () => ({ notes: {} })) },
+          ];
+        }
+        // Attach first chord label to measure 1 beat 1 if provided
+        if (chords.length > 0 && measures[0] && measures[0].beats[0] && !measures[0].beats[0].chord) {
+          measures[0].beats[0].chord = chords[0];
+        }
+
+        const newTab = {
+          id: 'tab-' + Date.now(),
+          title: document.getElementById('f-title').value.trim(),
+          artist: document.getElementById('f-artist').value.trim() || 'YouTube Lesson',
+          youtubeUrl: document.getElementById('f-yt-url').value.trim(),
+          timestamps,
+          bpm: parseInt(document.getElementById('f-bpm').value, 10) || 96,
+          timeSignature: document.getElementById('f-timesig').value,
+          tuning: document.getElementById('f-tuning').value,
+          capo: 0,
+          key: chords[0] || 'Custom',
+          difficulty: document.getElementById('f-difficulty').value,
+          chords,
+          notes: document.getElementById('f-notes').value.trim(),
+          measures
+        };
+
+        state.tabs.unshift(newTab);
+        state.activeTabId = newTab.id;
+        state.selectedPos = { mIdx: 0, bIdx: 0 };
+        saveTabs();
+        renderActiveTab();
+        closeAddModal();
+      });
+
+      // Export / Import / Reset Library
+      document.getElementById('btn-export-lib').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.tabs, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'fretboard-tabs-backup.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('input-import-lib').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(reader.result);
+            if (Array.isArray(imported) && imported.length > 0) {
+              state.tabs = imported;
+              state.activeTabId = imported[0].id;
+              saveTabs();
+              renderActiveTab();
+            }
+          } catch (err) {}
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-reset-demos').addEventListener('click', () => {
+        stopPlayback();
+        state.tabs = JSON.parse(JSON.stringify(DEMO_TABS));
+        state.activeTabId = state.tabs[0].id;
+        state.selectedPos = null;
+        saveTabs();
+        renderActiveTab();
+      });
+
+      // Spacebar Play/Pause shortcut
+      document.addEventListener('keydown', e => {
+        if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+          e.preventDefault();
+          if (state.isPlaying) stopPlayback();
+          else startPlayback();
+        }
+      });
+    }
+
+    // Expose globals for inline handlers
+    window.selectTab = selectTab;
+    window.selectBeat = selectBeat;
+    window.toggleTechFilter = toggleTechFilter;
+    window.strumChord = strumChord;
+    window.handleMeasureLoopClick = handleMeasureLoopClick;
+    window.deleteMeasure = deleteMeasure;
+    window.scrollToMeasure = scrollToMeasure;
+
+    init();
+  </script>
+</body>
+</html>
