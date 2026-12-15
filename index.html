@@ -86,31 +86,51 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     }
 
-    .beat-col {
-      transition: background-color 0.08s ease, box-shadow 0.08s ease;
+    .tab-svg text {
+      user-select: none;
     }
-    .beat-col:hover {
-      background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+    .bar-hit {
+      cursor: pointer;
+      transition: fill 0.12s ease;
     }
-    .beat-col.active-beat {
-      background-color: color-mix(in srgb, var(--primary) 18%, transparent);
-      box-shadow: inset 0 -2px 0 var(--primary);
+    .bar-hit:hover {
+      fill: var(--accent);
+      fill-opacity: 0.08;
     }
-    .beat-col.selected-beat {
-      outline: 1.5px solid var(--primary);
-      outline-offset: -1.5px;
-      border-radius: 4px;
+    .bar-hit.loop-in-range {
+      fill: var(--primary);
+      fill-opacity: 0.12;
     }
-    .beat-col.tech-highlight {
-      background-color: color-mix(in srgb, var(--warning) 20%, transparent);
+    .bar-hit.playing {
+      fill: var(--primary);
+      fill-opacity: 0.16;
+    }
+    .beat-hit {
+      cursor: pointer;
+      transition: fill 0.08s ease;
+    }
+    .beat-hit:hover {
+      fill: var(--primary);
+      fill-opacity: 0.10;
+    }
+    .beat-hit.selected-beat {
+      fill: var(--primary);
+      fill-opacity: 0.18;
+      stroke: var(--primary);
+      stroke-width: 1;
+      stroke-opacity: 0.55;
+    }
+    .beat-hit.active-beat {
+      fill: var(--accent);
+      fill-opacity: 0.22;
+    }
+    .beat-hit.tech-highlight {
+      fill: var(--warning);
+      fill-opacity: 0.22;
     }
 
-    .measure-card {
+    .measure-anchor {
       scroll-margin-top: 120px;
-    }
-    .measure-card.loop-in-range {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);
     }
 
     .note-pill {
@@ -1325,6 +1345,7 @@
         id: 'kawaki-wo-ameku-solo',
         title: 'Kawaki wo Ameku — Guitar Solo',
         artist: 'Minami (Bars 107–125)',
+        startBarNum: 107,
         youtubeUrl: '',
         timestamps: [
           { time: '3:21', seconds: 201, label: 'Lead-In' },
@@ -2064,100 +2085,20 @@
       return false;
     }
 
-    function buildRhythmSvg(beats) {
-      const n = beats.length || 8;
-      const W = 240;
-      const H = 28;
-      const colW = W / n;
-      const sounded = [];
-      for (let i = 0; i < n; i++) {
-        if (beats[i] && beats[i].notes && Object.keys(beats[i].notes).length > 0) {
-          sounded.push(i);
-        }
-      }
-      if (sounded.length === 0) {
-        return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-7 block overflow-visible"></svg>`;
-      }
-
-      const items = sounded.map((idx, pos) => {
-        const nextIdx = pos < sounded.length - 1 ? sounded[pos + 1] : n;
-        const dur = nextIdx - idx;
-        return { idx, dur, x: (idx + 0.5) * colW };
-      });
-
-      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-7 block overflow-visible">`;
-
-      // Group adjacent eighth notes (dur === 1) within each half-bar (0..3 and 4..7)
-      const beamed = new Set();
-      let g = [];
-      const flushGroup = () => {
-        if (g.length >= 2) {
-          const x1 = g[0].x;
-          const x2 = g[g.length - 1].x;
-          svg += `<line x1="${x1.toFixed(1)}" y1="22" x2="${x2.toFixed(1)}" y2="22" stroke="var(--muted-foreground)" stroke-width="2.4" stroke-linecap="square" />`;
-          g.forEach(it => beamed.add(it.idx));
-        }
-        g = [];
-      };
-
-      for (const it of items) {
-        if (it.dur === 1) {
-          if (g.length > 0) {
-            const prev = g[g.length - 1];
-            const sameHalf = (prev.idx < 4 && it.idx < 4) || (prev.idx >= 4 && it.idx >= 4);
-            if (it.idx !== prev.idx + 1 || !sameHalf) flushGroup();
-          }
-          g.push(it);
-        } else {
-          flushGroup();
-        }
-      }
-      flushGroup();
-
-      // Draw stems, flags, and dots
-      for (const it of items) {
-        const x = it.x.toFixed(1);
-        const topY = it.dur >= 4 ? 11 : 4;
-        svg += `<line x1="${x}" y1="${topY}" x2="${x}" y2="22" stroke="var(--muted-foreground)" stroke-width="1.4" />`;
-
-        if (it.dur === 1 && !beamed.has(it.idx)) {
-          // Single eighth flag
-          svg += `<path d="M ${x} 22 Q ${(it.x + 5).toFixed(1)} 19 ${(it.x + 6).toFixed(1)} 14" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-linecap="round" />`;
-        } else if (it.dur === 3 || it.dur === 6) {
-          // Dotted quarter / dotted half
-          svg += `<circle cx="${(it.x + 5).toFixed(1)}" cy="20" r="1.5" fill="var(--muted-foreground)" />`;
-        }
-      }
-
-      svg += `</svg>`;
-      return svg;
-    }
-
-    function buildBendArrowSvg(bendType) {
-      if (bendType === 'r') {
-        // Curved release arrow pointing down
-        return `<svg viewBox="0 0 14 20" class="w-3.5 h-5 inline-block shrink-0 overflow-visible -ml-0.5 pointer-events-none" aria-label="Bend release">
-          <path d="M 1 4 Q 9 4 10 15" fill="none" stroke="var(--warning)" stroke-width="1.6" stroke-linecap="round"/>
-          <polygon points="10,19 6.8,13.5 13.2,13.5" fill="var(--warning)"/>
-        </svg>`;
-      }
-      if (bendType === 'pb') {
-        // Straight upward pre-bend arrow
-        return `<svg viewBox="0 0 12 20" class="w-3 h-5 inline-block shrink-0 overflow-visible -ml-0.5 pointer-events-none" aria-label="Pre-bend">
-          <line x1="6" y1="16" x2="6" y2="5" stroke="var(--warning)" stroke-width="1.6" stroke-linecap="round"/>
-          <polygon points="6,1 2.8,6.5 9.2,6.5" fill="var(--warning)"/>
-        </svg>`;
-      }
-      // Standard guitar tab curved upward bend arrow (quarter, half, full, 1.5)
-      return `<svg viewBox="0 0 14 20" class="w-3.5 h-5 inline-block shrink-0 overflow-visible -ml-0.5 -mt-1.5 pointer-events-none" aria-label="Bend up">
-        <path d="M 1 16 Q 9 16 10 5" fill="none" stroke="var(--warning)" stroke-width="1.6" stroke-linecap="round"/>
-        <polygon points="10,1 6.8,6.5 13.2,6.5" fill="var(--warning)"/>
-      </svg>`;
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    function svgEl(tag, attrs = {}, text = null) {
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (text !== null) node.textContent = text;
+      return node;
     }
 
     function renderTabMeasures() {
       const tab = getActiveTab();
       const container = document.getElementById('tab-measures-container');
+      container.innerHTML = '';
+
+      const startBarNum = tab.startBarNum || 1;
       const stringLabels = (tab.tuning || 'E A D G B E').split(' ').reverse();
       if (stringLabels.length === 6) {
         stringLabels[0] = stringLabels[0].toLowerCase();
@@ -2182,144 +2123,452 @@
       });
 
       const BARS_PER_ROW = 4;
+      const W = 960;
+      const CLEF_W = 48;
+      const TOP_PAD = 58;
+      const STRING_GAP = 18;
+      const STAFF_H = STRING_GAP * 5; // 90px
+      const STEM_ZONE = 40;
+      const H = TOP_PAD + STAFF_H + STEM_ZONE + 12;
 
-      container.innerHTML = sectionGroups.map((group, gIdx) => {
+      const sheet = document.createElement('div');
+      sheet.className = 'bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 space-y-7';
+
+      sectionGroups.forEach((group, gIdx) => {
         const endIdx = group.items[group.items.length - 1].mIdx;
-        const rangeText = group.startIdx === endIdx ? `m. ${group.startIdx + 1}` : `mm. ${group.startIdx + 1}–${endIdx + 1}`;
+        const barStartDisp = startBarNum + group.startIdx;
+        const barEndDisp = startBarNum + endIdx;
+        const rangeText = barStartDisp === barEndDisp ? `m. ${barStartDisp}` : `mm. ${barStartDisp}–${barEndDisp}`;
 
-        // Chunk this section's measures into rows of 4
-        const rows = [];
-        for (let i = 0; i < group.items.length; i += BARS_PER_ROW) {
-          rows.push(group.items.slice(i, i + BARS_PER_ROW));
-        }
+        const secWrap = document.createElement('div');
+        secWrap.className = 'space-y-4';
 
-        const rowsHtml = rows.map(rowItems => {
-          const measuresHtml = rowItems.map(({ measure, mIdx }) => {
+        const secHeader = document.createElement('div');
+        secHeader.className = 'flex items-center justify-between border-b border-[var(--border)]/60 pb-1.5';
+        secHeader.innerHTML = `
+          <span class="text-xs font-semibold text-[var(--accent)]">${gIdx + 1}. ${escapeHtml(group.title)}</span>
+          <span class="text-xs tab-font text-[var(--muted-foreground)]">${rangeText}</span>`;
+        secWrap.appendChild(secHeader);
+
+        // Chunk section into 4-bar SVG systems
+        for (let rStart = 0; rStart < group.items.length; rStart += BARS_PER_ROW) {
+          const rowItems = group.items.slice(rStart, rStart + BARS_PER_ROW);
+          const scrollWrap = document.createElement('div');
+          scrollWrap.className = 'overflow-x-auto measure-anchor';
+          scrollWrap.id = `measure-${rowItems[0].mIdx}`;
+
+          const innerWrap = document.createElement('div');
+          innerWrap.className = 'min-w-[760px]';
+
+          const svg = svgEl('svg', {
+            viewBox: `0 0 ${W} ${H}`,
+            class: 'tab-svg w-full h-auto block overflow-visible'
+          });
+
+          const usableW = W - CLEF_W - 8;
+          const barCount = rowItems.length;
+          // Keep consistent bar width even if last row has < 4 bars
+          const barW = usableW / Math.max(barCount, BARS_PER_ROW);
+          const totalStaffRight = CLEF_W + barW * barCount;
+
+          // 6 continuous horizontal SVG staff lines
+          for (let s = 0; s < 6; s++) {
+            const y = TOP_PAD + s * STRING_GAP;
+            svg.appendChild(svgEl('line', {
+              x1: 0, y1: y, x2: totalStaffRight, y2: y,
+              stroke: 'var(--border)',
+              'stroke-width': s === 0 || s === 5 ? 1.25 : 0.9
+            }));
+          }
+
+          // Left border line & engraved TAB clef
+          svg.appendChild(svgEl('line', {
+            x1: 0, y1: TOP_PAD, x2: 0, y2: TOP_PAD + STAFF_H,
+            stroke: 'var(--foreground)', 'stroke-width': 2
+          }));
+
+          ['T', 'A', 'B'].forEach((ch, idx) => {
+            svg.appendChild(svgEl('text', {
+              x: 16,
+              y: TOP_PAD + 22 + idx * 27,
+              'text-anchor': 'middle',
+              fill: 'var(--foreground)',
+              'font-size': '15',
+              'font-weight': '700',
+              'font-family': 'ui-sans-serif, system-ui, sans-serif'
+            }, ch));
+          });
+
+          stringLabels.forEach((st, s) => {
+            svg.appendChild(svgEl('text', {
+              x: 37,
+              y: TOP_PAD + s * STRING_GAP + 4,
+              'text-anchor': 'middle',
+              fill: 'var(--muted-foreground)',
+              'font-size': '10.5',
+              'font-family': 'ui-monospace, monospace'
+            }, st));
+          });
+
+          // Render each measure in the row
+          rowItems.forEach(({ measure, mIdx }, colIdx) => {
+            const xStart = CLEF_W + colIdx * barW;
+            const xEnd = xStart + barW;
+            const barNumDisp = startBarNum + mIdx;
             const inLoop = state.loopEnabled && mIdx >= loopMin && mIdx <= loopMax;
             const isLastOfSong = mIdx === tab.measures.length - 1;
-            const isSelectedMeasure = state.selectedPos && state.selectedPos.mIdx === mIdx;
 
-            const beatsHtml = measure.beats.map((beat, bIdx) => {
-              const isSelected = isSelectedMeasure && state.selectedPos.bIdx === bIdx;
+            // Invisible anchor for jump-to-measure on non-first bars
+            if (colIdx > 0) {
+              const anc = svgEl('g', { id: `measure-${mIdx}` });
+              svg.appendChild(anc);
+            }
+
+            // Full-bar background hit rect (for hover, loop, playing highlight)
+            const barHit = svgEl('rect', {
+              x: xStart,
+              y: TOP_PAD - 44,
+              width: barW,
+              height: STAFF_H + STEM_ZONE + 46,
+              fill: 'transparent',
+              class: 'bar-hit' + (inLoop ? ' loop-in-range' : ''),
+              'data-m': mIdx
+            });
+            svg.appendChild(barHit);
+
+            // Vertical barline at right edge (double barline at end of song)
+            if (isLastOfSong) {
+              svg.appendChild(svgEl('line', { x1: xEnd - 6, y1: TOP_PAD, x2: xEnd - 6, y2: TOP_PAD + STAFF_H, stroke: 'var(--foreground)', 'stroke-width': 1.25 }));
+              svg.appendChild(svgEl('line', { x1: xEnd, y1: TOP_PAD, x2: xEnd, y2: TOP_PAD + STAFF_H, stroke: 'var(--foreground)', 'stroke-width': 3.5 }));
+            } else {
+              svg.appendChild(svgEl('line', { x1: xEnd, y1: TOP_PAD, x2: xEnd, y2: TOP_PAD + STAFF_H, stroke: 'var(--muted-foreground)', 'stroke-width': 1.2 }));
+            }
+
+            // Clickable Bar Number (sets loop range)
+            const barNumText = svgEl('text', {
+              x: xStart + 6,
+              y: TOP_PAD - 22,
+              fill: inLoop ? 'var(--accent)' : 'var(--primary)',
+              'font-size': '11',
+              'font-weight': '700',
+              'font-family': 'ui-monospace, monospace',
+              style: 'cursor: pointer'
+            }, String(barNumDisp));
+            barNumText.addEventListener('click', (e) => {
+              e.stopPropagation();
+              handleMeasureLoopClick(mIdx);
+            });
+            svg.appendChild(barNumText);
+
+            // Delete measure button in Edit Mode
+            if (state.editMode && tab.measures.length > 1) {
+              const delTxt = svgEl('text', {
+                x: xEnd - 12,
+                y: TOP_PAD - 22,
+                fill: 'var(--error)',
+                'font-size': '12',
+                'font-weight': '700',
+                style: 'cursor: pointer'
+              }, '×');
+              delTxt.addEventListener('click', (e) => {
+                e.stopPropagation();
+                deleteMeasure(mIdx);
+              });
+              svg.appendChild(delTxt);
+            }
+
+            const beats = measure.beats || [];
+            const nBeats = beats.length || 8;
+            const padL = 14;
+            const padR = 14;
+            const innerW = Math.max(40, barW - padL - padR);
+            const stepW = innerW / nBeats;
+            const stemYTop = TOP_PAD + STAFF_H + 8;
+            const stemYBot = TOP_PAD + STAFF_H + 30;
+
+            // Compute sounded beats for rhythm stems & beams
+            const soundedIndices = [];
+            beats.forEach((bt, bIdx) => {
+              if (bt && bt.notes && Object.keys(bt.notes).length > 0) soundedIndices.push(bIdx);
+            });
+
+            const rhythmItems = soundedIndices.map((idx, pos) => {
+              const nextIdx = pos < soundedIndices.length - 1 ? soundedIndices[pos + 1] : nBeats;
+              return { idx, dur: nextIdx - idx, x: xStart + padL + (idx + 0.5) * stepW };
+            });
+
+            // Track consecutive P.M. spans for clean dashed bracket
+            let pmStartX = null;
+            let pmEndX = null;
+            const flushPm = () => {
+              if (pmStartX !== null) {
+                svg.appendChild(svgEl('text', {
+                  x: pmStartX - 6, y: TOP_PAD - 9,
+                  fill: 'var(--muted-foreground)',
+                  'font-size': '9.5', 'font-weight': '700',
+                  'font-family': 'ui-sans-serif, system-ui, sans-serif'
+                }, 'P.M.'));
+                if (pmEndX > pmStartX + 14) {
+                  svg.appendChild(svgEl('line', {
+                    x1: pmStartX + 18, y1: TOP_PAD - 12,
+                    x2: pmEndX + 6, y2: TOP_PAD - 12,
+                    stroke: 'var(--muted-foreground)',
+                    'stroke-width': 1,
+                    'stroke-dasharray': '3 2.5'
+                  }));
+                }
+                pmStartX = null;
+                pmEndX = null;
+              }
+            };
+
+            // Render each beat column
+            beats.forEach((beat, bIdx) => {
+              const x = xStart + padL + (bIdx + 0.5) * stepW;
+              const isSelected = state.selectedPos && state.selectedPos.mIdx === mIdx && state.selectedPos.bIdx === bIdx;
               const techMatch = beatMatchesTech(beat, state.activeTechFilter);
 
-              // Chord label directly above beat
-              const chordHtml = beat.chord
-                ? `<span class="px-1 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-bold tab-font text-xs leading-none">${escapeHtml(beat.chord)}</span>`
-                : '';
+              // Clickable beat hit area
+              const beatHit = svgEl('rect', {
+                x: x - stepW / 2,
+                y: TOP_PAD - 16,
+                width: stepW,
+                height: STAFF_H + STEM_ZONE + 18,
+                rx: 3,
+                fill: 'transparent',
+                class: 'beat-hit' + (isSelected ? ' selected-beat' : '') + (techMatch ? ' tech-highlight' : ''),
+                'data-m': mIdx,
+                'data-b': bIdx
+              });
+              beatHit.addEventListener('click', () => selectBeat(mIdx, bIdx));
+              svg.appendChild(beatHit);
 
-              // Articulations right above strings
-              let artParts = [];
-              if (beat.accent) artParts.push(`<span class="font-bold text-[var(--accent)]" title="Accent">&gt;</span>`);
-              if (beat.bend) {
-                const bendLabel = beat.bend === 'r' ? 'rel' : beat.bend;
-                artParts.push(`<span class="font-semibold text-[var(--warning)]" title="Bend ${escapeAttr(beat.bend)}">${escapeHtml(bendLabel)}</span>`);
+              // Chord symbol in top lane
+              if (beat.chord) {
+                svg.appendChild(svgEl('text', {
+                  x: Math.max(xStart + 6, x - 6),
+                  y: TOP_PAD - 38,
+                  fill: 'var(--foreground)',
+                  'font-size': '12.5',
+                  'font-weight': '700',
+                  'font-family': 'ui-sans-serif, system-ui, sans-serif'
+                }, beat.chord));
               }
-              if (beat.vibrato) artParts.push(`<span class="font-bold text-[var(--muted-foreground)] tracking-tighter" title="Vibrato">~~~</span>`);
-              if (beat.pm) artParts.push(`<span class="text-[var(--muted-foreground)] font-semibold" title="Palm Mute">PM</span>`);
-              if (beat.ho) artParts.push(`<span class="text-[var(--primary)] font-bold" title="Hammer-on">h</span>`);
-              if (beat.po) artParts.push(`<span class="text-[var(--primary)] font-bold" title="Pull-off">p</span>`);
-              if (beat.slideUp) artParts.push(`<span class="text-[var(--accent)] font-bold" title="Slide up">/</span>`);
-              if (beat.slideDown) artParts.push(`<span class="text-[var(--accent)] font-bold" title="Slide down">\\</span>`);
-              if (beat.harmonic) artParts.push(`<span class="text-[var(--primary)] font-bold" title="Harmonic">◇</span>`);
 
-              // Determine which string receives the bend arrow (for unison bends, the lower-pitched / larger index string bends up to match the higher string)
-              const noteStrings = beat.notes ? Object.keys(beat.notes).map(Number) : [];
+              // P.M. tracking
+              if (beat.pm) {
+                if (pmStartX === null) pmStartX = x;
+                pmEndX = x;
+              } else {
+                flushPm();
+              }
+
+              // Vibrato SVG wave in dedicated lane (TOP_PAD - 9)
+              if (beat.vibrato) {
+                const waveW = Math.min(34, Math.max(16, stepW * 1.4));
+                const steps = Math.max(3, Math.floor(waveW / 7));
+                let d = `M ${(x - 6).toFixed(1)} ${TOP_PAD - 9}`;
+                for (let k = 0; k < steps; k++) {
+                  d += ` q 1.75 -3 3.5 0 t 3.5 0`;
+                }
+                svg.appendChild(svgEl('path', {
+                  d, fill: 'none', stroke: 'var(--foreground)', 'stroke-width': 1.2
+                }));
+              }
+
+              // Accent chevron (>)
+              if (beat.accent && !beat.vibrato && !beat.pm) {
+                svg.appendChild(svgEl('path', {
+                  d: `M ${(x - 4).toFixed(1)} ${TOP_PAD - 12} L ${(x + 4).toFixed(1)} ${TOP_PAD - 9.5} L ${(x - 4).toFixed(1)} ${TOP_PAD - 7}`,
+                  fill: 'none', stroke: 'var(--accent)', 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+                }));
+              }
+
+              // Notes on strings
+              const noteEntries = beat.notes ? Object.entries(beat.notes) : [];
+              const noteStrings = noteEntries.map(([s]) => Number(s));
               const bendTargetString = beat.bend && noteStrings.length > 0 ? Math.max(...noteStrings) : -1;
 
-              // 6 Compact string rows (18px each)
-              const stringsHtml = [0, 1, 2, 3, 4, 5].map(sIdx => {
-                const val = beat.notes && beat.notes[sIdx];
-                let noteEl = '';
-                if (val !== undefined && val !== '') {
-                  const isBentHere = beat.bend && sIdx === bendTargetString;
-                  let pillClasses = 'bg-[var(--card)] text-[var(--foreground)]';
-                  if (beat.harmonic) pillClasses = 'bg-[var(--card)] text-[var(--primary)] ring-1 ring-[var(--primary)]';
-                  else if (isBentHere) pillClasses = 'bg-[var(--card)] text-[var(--warning)] font-extrabold';
-                  else if (val === 'x' || val === 'X') pillClasses = 'bg-[var(--card)] text-[var(--error)] font-bold';
-                  else if (beat.accent) pillClasses = 'bg-[var(--card)] text-[var(--foreground)] font-extrabold';
+              noteEntries.forEach(([sIdxStr, val]) => {
+                if (val === undefined || val === '') return;
+                const sIdx = Number(sIdxStr);
+                const y = TOP_PAD + sIdx * STRING_GAP;
+                const isDead = val === 'x' || val === 'X';
+                const isBentHere = Boolean(beat.bend) && sIdx === bendTargetString;
+                const displayVal = beat.harmonic ? `‹${val}›` : String(val);
 
-                  const displayVal = beat.harmonic ? `‹${escapeHtml(val)}›` : escapeHtml(val);
-                  const bendSvg = isBentHere ? buildBendArrowSvg(beat.bend) : '';
-                  noteEl = `<span class="note-pill relative z-10 inline-flex items-center px-0.5 rounded text-xs tab-font font-bold leading-none ${pillClasses}"><span>${displayVal}</span>${bendSvg}</span>`;
+                // Clean background pill mask behind fret number
+                const pillW = displayVal.length >= 3 ? 22 : displayVal.length === 2 ? 17 : 11;
+                svg.appendChild(svgEl('rect', {
+                  x: (x - pillW / 2).toFixed(1),
+                  y: (y - 7).toFixed(1),
+                  width: pillW,
+                  height: 14,
+                  fill: 'var(--card)',
+                  rx: 2.5,
+                  style: 'pointer-events: none'
+                }));
+
+                const textFill = beat.harmonic
+                  ? 'var(--primary)'
+                  : isBentHere
+                    ? 'var(--warning)'
+                    : isDead
+                      ? 'var(--error)'
+                      : 'var(--foreground)';
+
+                svg.appendChild(svgEl('text', {
+                  x: x.toFixed(1),
+                  y: (y + 4.2).toFixed(1),
+                  'text-anchor': 'middle',
+                  fill: textFill,
+                  'font-size': isDead ? '11.5' : '12.5',
+                  'font-weight': '700',
+                  'font-family': 'ui-monospace, monospace',
+                  style: 'pointer-events: none'
+                }, displayVal));
+
+                // Engraved SVG Curved Bend Arrow right beside bent fret
+                if (isBentHere) {
+                  const bx = x + pillW / 2 + 1.5;
+                  const arrowTop = y - 12;
+                  if (beat.bend === 'r') {
+                    // Release curve pointing down
+                    svg.appendChild(svgEl('path', {
+                      d: `M ${bx.toFixed(1)} ${(arrowTop + 2).toFixed(1)} Q ${(bx + 7).toFixed(1)} ${(arrowTop + 3).toFixed(1)} ${(bx + 7).toFixed(1)} ${(y + 3).toFixed(1)}`,
+                      fill: 'none', stroke: 'var(--warning)', 'stroke-width': 1.5
+                    }));
+                    svg.appendChild(svgEl('path', {
+                      d: `M ${(bx + 4.5).toFixed(1)} ${(y - 1).toFixed(1)} L ${(bx + 7).toFixed(1)} ${(y + 4).toFixed(1)} L ${(bx + 9.5).toFixed(1)} ${(y - 1).toFixed(1)}`,
+                      fill: 'none', stroke: 'var(--warning)', 'stroke-width': 1.4
+                    }));
+                  } else if (beat.bend === 'pb') {
+                    // Straight upward pre-bend arrow
+                    svg.appendChild(svgEl('line', {
+                      x1: (bx + 4).toFixed(1), y1: (y + 3).toFixed(1),
+                      x2: (bx + 4).toFixed(1), y2: arrowTop.toFixed(1),
+                      stroke: 'var(--warning)', 'stroke-width': 1.5
+                    }));
+                    svg.appendChild(svgEl('path', {
+                      d: `M ${(bx + 1.5).toFixed(1)} ${(arrowTop + 3.5).toFixed(1)} L ${(bx + 4).toFixed(1)} ${(arrowTop - 1).toFixed(1)} L ${(bx + 6.5).toFixed(1)} ${(arrowTop + 3.5).toFixed(1)}`,
+                      fill: 'none', stroke: 'var(--warning)', 'stroke-width': 1.4
+                    }));
+                  } else {
+                    // Standard curved upward bend arrow
+                    svg.appendChild(svgEl('path', {
+                      d: `M ${bx.toFixed(1)} ${(y + 2).toFixed(1)} Q ${(bx + 7).toFixed(1)} ${(y + 1).toFixed(1)} ${(bx + 7).toFixed(1)} ${arrowTop.toFixed(1)}`,
+                      fill: 'none', stroke: 'var(--warning)', 'stroke-width': 1.5
+                    }));
+                    svg.appendChild(svgEl('path', {
+                      d: `M ${(bx + 4.5).toFixed(1)} ${(arrowTop + 3.5).toFixed(1)} L ${(bx + 7).toFixed(1)} ${(arrowTop - 1).toFixed(1)} L ${(bx + 9.5).toFixed(1)} ${(arrowTop + 3.5).toFixed(1)}`,
+                      fill: 'none', stroke: 'var(--warning)', 'stroke-width': 1.4
+                    }));
+                  }
                 }
-                return `
-                  <div class="relative h-[18px] flex items-center justify-center">
-                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-[var(--border)]"></div>
-                    ${noteEl}
-                  </div>`;
-              }).join('');
 
-              return `
-                <div data-m="${mIdx}" data-b="${bIdx}" onclick="selectBeat(${mIdx}, ${bIdx})" class="beat-col flex-1 min-w-[22px] cursor-pointer flex flex-col justify-between ${isSelected ? 'selected-beat' : ''} ${techMatch ? 'tech-highlight' : ''}">
-                  <div class="h-5 flex items-end justify-center whitespace-nowrap pb-0.5">${chordHtml}</div>
-                  <div class="h-4 flex items-center justify-center gap-0.5 text-xs tab-font leading-none whitespace-nowrap">${artParts.join('')}</div>
-                  <div>${stringsHtml}</div>
-                </div>`;
-            }).join('');
+                // Diagonal SVG slide lines
+                if (beat.slideUp) {
+                  svg.appendChild(svgEl('line', {
+                    x1: (x + pillW / 2 + 1).toFixed(1), y1: (y + 3.5).toFixed(1),
+                    x2: (x + pillW / 2 + 10).toFixed(1), y2: (y - 3.5).toFixed(1),
+                    stroke: 'var(--foreground)', 'stroke-width': 1.3
+                  }));
+                }
+                if (beat.slideDown) {
+                  svg.appendChild(svgEl('line', {
+                    x1: (x + pillW / 2 + 1).toFixed(1), y1: (y - 2.5).toFixed(1),
+                    x2: (x + pillW / 2 + 11).toFixed(1), y2: (y + 4.5).toFixed(1),
+                    stroke: 'var(--foreground)', 'stroke-width': 1.3
+                  }));
+                }
+              });
 
-            const rhythmSvg = buildRhythmSvg(measure.beats);
+              // Hammer-on / Pull-off SVG slur arc
+              if ((beat.ho || beat.po) && noteStrings.length > 0 && bIdx + 1 < nBeats) {
+                const topStr = Math.min(...noteStrings);
+                const nx = x + stepW;
+                const ny = TOP_PAD + topStr * STRING_GAP - 8;
+                const midX = (x + nx) / 2;
+                svg.appendChild(svgEl('path', {
+                  d: `M ${(x + 3).toFixed(1)} ${ny} Q ${midX.toFixed(1)} ${ny - 8} ${(nx - 3).toFixed(1)} ${ny}`,
+                  fill: 'none', stroke: 'var(--foreground)', 'stroke-width': 1.15
+                }));
+                svg.appendChild(svgEl('text', {
+                  x: midX.toFixed(1), y: ny - 6,
+                  'text-anchor': 'middle',
+                  fill: 'var(--muted-foreground)',
+                  'font-size': '9.5', 'font-weight': '700',
+                  'font-family': 'ui-sans-serif, system-ui, sans-serif'
+                }, beat.ho ? 'h' : 'p'));
+              }
+            });
+            flushPm();
 
-            return `
-              <div id="measure-${mIdx}" class="measure-card flex-1 min-w-[190px] flex flex-col border-r ${isLastOfSong ? 'border-r-4 border-double border-[var(--muted-foreground)]' : 'border-[var(--border)]'} ${inLoop ? 'bg-[var(--primary)]/8' : ''}">
-                <div class="flex items-center justify-between px-1.5 pt-1">
-                  <button type="button" onclick="handleMeasureLoopClick(${mIdx})" class="px-1 py-0.5 rounded text-xs tab-font leading-none font-semibold ${inLoop ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--link,var(--primary))] hover:bg-[var(--secondary)]'}" title="Click to toggle loop range on Measure ${mIdx + 1}">
-                    ${mIdx + 1}
-                  </button>
-                  ${state.editMode && tab.measures.length > 1 ? `<button type="button" onclick="deleteMeasure(${mIdx})" class="text-xs text-[var(--error)] hover:underline leading-none">×</button>` : ''}
-                </div>
-                <div class="flex flex-1 px-0.5">
-                  ${beatsHtml}
-                </div>
-                <div class="px-0.5 pt-0.5 pb-1">
-                  ${rhythmSvg}
-                </div>
-              </div>`;
-          }).join('');
+            // Bottom Rhythm Stems, Beams, Flags & Dots
+            const beamed = new Set();
+            let g = [];
+            const flushBeamGroup = () => {
+              if (g.length >= 2) {
+                svg.appendChild(svgEl('line', {
+                  x1: g[0].x.toFixed(1), y1: stemYBot,
+                  x2: g[g.length - 1].x.toFixed(1), y2: stemYBot,
+                  stroke: 'var(--foreground)', 'stroke-width': 2.5, 'stroke-linecap': 'square'
+                }));
+                g.forEach(it => beamed.add(it.idx));
+              }
+              g = [];
+            };
 
-          return `
-            <div class="overflow-x-auto">
-              <div class="flex items-stretch min-w-[780px] border-t border-b border-[var(--border)]/50 py-1">
-                <!-- Left TAB Clef + String Labels -->
-                <div class="w-11 shrink-0 flex items-stretch border-r-2 border-[var(--muted-foreground)]/60 pr-1.5 pl-1 select-none">
-                  <div class="flex flex-col justify-between flex-1">
-                    <div class="h-[22px]"></div>
-                    <div class="h-5"></div>
-                    <div class="h-4"></div>
-                    <div class="flex items-center justify-between h-[108px]">
-                      <div class="flex flex-col justify-around h-full text-xs font-bold text-[var(--muted-foreground)] leading-none pr-1">
-                        <span>T</span><span>A</span><span>B</span>
-                      </div>
-                      <div class="flex flex-col justify-between h-full">
-                        ${stringLabels.map(l => `<div class="h-[18px] flex items-center justify-end text-xs tab-font text-[var(--muted-foreground)] leading-none">${escapeHtml(l)}</div>`).join('')}
-                      </div>
-                    </div>
-                    <div class="h-7"></div>
-                  </div>
-                </div>
-                <!-- 4 Measures in Row -->
-                <div class="flex flex-1">
-                  ${measuresHtml}
-                </div>
-              </div>
-            </div>`;
-        }).join('');
+            for (const it of rhythmItems) {
+              if (it.dur === 1) {
+                if (g.length > 0) {
+                  const prev = g[g.length - 1];
+                  const sameHalf = (prev.idx < 4 && it.idx < 4) || (prev.idx >= 4 && it.idx >= 4);
+                  if (it.idx !== prev.idx + 1 || !sameHalf) flushBeamGroup();
+                }
+                g.push(it);
+              } else {
+                flushBeamGroup();
+              }
+            }
+            flushBeamGroup();
 
-        return `
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
-            <div class="px-4 py-2 border-b border-[var(--border)]/70 flex items-center justify-between">
-              <span class="text-xs font-semibold text-[var(--accent)]">${gIdx + 1}. ${escapeHtml(group.title)}</span>
-              <span class="text-xs tab-font text-[var(--muted-foreground)]">${rangeText}</span>
-            </div>
-            <div class="p-2 sm:p-3 space-y-3">
-              ${rowsHtml}
-            </div>
-          </div>`;
-      }).join('');
+            for (const it of rhythmItems) {
+              if (it.dur >= 8) continue; // Whole note omits stem
+              const x = it.x.toFixed(1);
+              const sTop = it.dur >= 4 ? stemYTop + 7 : stemYTop;
+              svg.appendChild(svgEl('line', {
+                x1: x, y1: sTop, x2: x, y2: stemYBot,
+                stroke: 'var(--foreground)', 'stroke-width': 1.2
+              }));
+              if (it.dur === 1 && !beamed.has(it.idx)) {
+                svg.appendChild(svgEl('path', {
+                  d: `M ${x} ${stemYBot} Q ${(it.x + 5).toFixed(1)} ${stemYBot - 3} ${(it.x + 6).toFixed(1)} ${stemYBot - 8}`,
+                  fill: 'none', stroke: 'var(--foreground)', 'stroke-width': 1.4, 'stroke-linecap': 'round'
+                }));
+              } else if (it.dur === 3 || it.dur === 6) {
+                svg.appendChild(svgEl('circle', {
+                  cx: (it.x + 5.5).toFixed(1), cy: stemYBot - 4, r: 1.7,
+                  fill: 'var(--foreground)'
+                }));
+              }
+            }
+          });
+
+          innerWrap.appendChild(svg);
+          scrollWrap.appendChild(innerWrap);
+          secWrap.appendChild(scrollWrap);
+        }
+
+        sheet.appendChild(secWrap);
+      });
+
+      container.appendChild(sheet);
     }
 
     function renderSectionJumpBar() {
       const tab = getActiveTab();
+      const startBarNum = tab.startBarNum || 1;
       const bar = document.getElementById('section-jump-bar');
       const sections = tab.measures
         .map((m, idx) => m.section ? { label: m.section, mIdx: idx } : null)
@@ -2331,7 +2580,7 @@
       bar.classList.remove('hidden');
       bar.innerHTML = sections.map(s =>
         `<button type="button" onclick="scrollToMeasure(${s.mIdx})" class="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-medium text-[var(--foreground)] transition-colors whitespace-nowrap">
-          ${escapeHtml(s.label)} <span class="tab-font text-[var(--muted-foreground)]">M${s.mIdx + 1}</span>
+          ${escapeHtml(s.label)} <span class="tab-font text-[var(--muted-foreground)]">M${startBarNum + s.mIdx}</span>
         </button>`
       ).join('');
     }
@@ -2415,12 +2664,13 @@
     }
 
     function highlightActiveBeat(mIdx, bIdx) {
-      document.querySelectorAll('.beat-col.active-beat').forEach(el => el.classList.remove('active-beat'));
+      document.querySelectorAll('.beat-hit.active-beat').forEach(el => el.classList.remove('active-beat'));
+      document.querySelectorAll('.bar-hit.playing').forEach(el => el.classList.remove('playing'));
       if (mIdx >= 0 && bIdx >= 0) {
-        const el = document.querySelector(`.beat-col[data-m="${mIdx}"][data-b="${bIdx}"]`);
-        if (el) {
-          el.classList.add('active-beat');
-        }
+        const barEl = document.querySelector(`.bar-hit[data-m="${mIdx}"]`);
+        if (barEl) barEl.classList.add('playing');
+        const beatEl = document.querySelector(`.beat-hit[data-m="${mIdx}"][data-b="${bIdx}"]`);
+        if (beatEl) beatEl.classList.add('active-beat');
       }
     }
 
