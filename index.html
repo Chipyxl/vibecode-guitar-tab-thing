@@ -1230,13 +1230,13 @@
           section: 'Fast Lick & High Bends (Bars 115–119)',
           beats: [
             r(),
-            n({ 1: '17' }, { chord: 'B7', tip: 'Bar 114 double-stop ties into beat 1; pick B:17 on "&" of 1, then 16th-note G:16 bend-release pull-off to 14 → D:16, then e:17b.' }),
+            n({ 1: '17' }, { chord: 'B7', tip: 'Bar 114 double-stop ties into beat 1; pick B:17 on "&" of 1, then 16th-note G:16 bend-release pull-off to 14 → D:16, then B:17b → B:17 → B:17b.' }),
             n({ 2: '16' }, { bend: 'full', po: true, tip: 'Bend G:16 up a full step, release to 16, pull off to 14' }),
             n({ 2: '14' }),
             n({ 3: '16' }),
-            n({ 0: '17' }, { bend: 'full', accent: true }),
-            n({ 0: '17' }),
-            n({ 0: '17' }, { bend: 'full', accent: true }),
+            n({ 1: '17' }, { bend: 'full', accent: true }),
+            n({ 1: '17' }),
+            n({ 1: '17' }, { bend: 'full', accent: true }),
           ]
         },
         // Bar 116: DM7
@@ -1244,9 +1244,9 @@
           section: '',
           beats: [
             r(), r(), r(),
-            n({ 0: '17' }, { chord: 'DM7', vibrato: true, tip: 'Tied from Bar 115 bend; strike e:17 on "&" of 2 with wide vibrato, then bend e:17 up on "&" of 4.' }),
+            n({ 1: '17' }, { chord: 'DM7', vibrato: true, tip: 'Tied from Bar 115 B:17 bend; strike B:17 on "&" of 2 with wide vibrato, then bend B:17 up on "&" of 4.' }),
             r(), r(), r(),
-            n({ 0: '17' }, { bend: 'full', accent: true }),
+            n({ 1: '17' }, { bend: 'full', accent: true }),
           ]
         },
         // Bar 117: E
@@ -1254,7 +1254,7 @@
           section: '',
           beats: [
             r(),
-            n({ 1: '17' }, { chord: 'E', vibrato: true, tip: 'Tied into beat 1, drop to B:17 on "&" of 1 with vibrato, then e:17 full bend → e:17 with vibrato on beat 4.' }),
+            n({ 1: '17' }, { chord: 'E', vibrato: true, tip: 'Tied into beat 1 on B:17, strike B:17 on "&" of 1 with vibrato, then jump to high e:17 full bend → e:17 with vibrato on beat 4.' }),
             r(), r(), r(), r(),
             n({ 0: '17' }, { bend: 'full', accent: true }),
             n({ 0: '17' }, { vibrato: true }),
@@ -1342,7 +1342,7 @@
 
       return {
         id: 'kawaki-wo-ameku-solo',
-        rev: 2,
+        rev: 3,
         title: 'Kawaki wo Ameku — Guitar Solo',
         artist: 'Minami (Bars 107–125)',
         startBarNum: 107,
