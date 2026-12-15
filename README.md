@@ -1,10 +1,10 @@
-# Fretboard Tab Studio
+# vibecode guitar tab thing
 
 A self-contained interactive guitar tablature studio and precision metronome.
 
 ## Live App
 Once GitHub Pages is enabled, open it directly in any browser:
-**https://chipyxl.github.io/fretboard-tab-studio/**
+**https://chipyxl.github.io/vibecode-guitar-tab-thing/**
 
 ## Features
 - **4-Measures-Per-Row Sheet Layout**: Section-grouped 6-string tablature with a `T A B` clef and automatic SVG rhythm stems & beams underneath.
