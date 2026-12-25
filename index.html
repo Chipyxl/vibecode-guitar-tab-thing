@@ -634,6 +634,11 @@
       'B7':     { frets: [-1, 2, 1, 2, 0, 2], fingers: ['', '2', '1', '3', '', '4'], baseFret: 1 },
       'F#sus4': { frets: [2, 4, 4, 4, 2, 2], fingers: ['1', '3', '3', '4', '1', '1'], baseFret: 2 },
       'F#':     { frets: [2, 4, 4, 3, 2, 2], fingers: ['1', '3', '4', '2', '1', '1'], baseFret: 2 },
+      'G/C':    { frets: [-1, 3, 0, 0, 3, 3], fingers: ['', '2', '', '', '3', '4'], baseFret: 1 },
+      'G/B':    { frets: [-1, 2, 0, 0, 3, 3], fingers: ['', '1', '', '', '3', '4'], baseFret: 1 },
+      'Em7':    { frets: [0, 2, 2, 0, 3, 3], fingers: ['', '1', '2', '', '3', '4'], baseFret: 1 },
+      'Bm7':    { frets: [-1, 2, 0, 2, 3, -1], fingers: ['', '1', '', '2', '3', ''], baseFret: 1 },
+      'Dsus4':  { frets: [-1, -1, 0, 2, 3, 3], fingers: ['', '', '', '1', '3', '4'], baseFret: 1 },
       'Dm':     { frets: [-1, -1, 0, 2, 3, 1], fingers: ['', '', '', '2', '3', '1'], baseFret: 1 },
     };
 
@@ -1365,7 +1370,225 @@
       };
     }
 
-    const DEMO_TABS = [buildFuwaFuwaTimeTab(), buildKawakiWoAmekuSoloTab()];
+    function buildMatasaburoTab() {
+      const r = () => ({ notes: {} });
+      const n = (notes, extra = {}) => ({ notes, ...extra });
+
+      // Chords (0=e, 1=B, 2=G, 3=D, 4=A, 5=E)
+      const C = {
+        GC:    { 4: '3', 3: '0', 2: '0', 1: '3', 0: '3' },
+        GB:    { 4: '2', 3: '0', 2: '0', 1: '3', 0: '3' },
+        D:     { 3: '0', 2: '2', 1: '3', 0: '2' },
+        Dsus4: { 3: '0', 2: '2', 1: '3', 0: '3' },
+        Em7:   { 5: '0', 4: '2', 3: '2', 2: '0', 1: '3', 0: '3' },
+        Bm7:   { 4: '2', 3: '0', 2: '2', 1: '3' },
+        G:     { 5: '3', 4: '2', 3: '0', 2: '0', 1: '3', 0: '3' },
+      };
+
+      const strumBar = (voicing, chord, section = '', extra = {}) => ({
+        section,
+        beats: [
+          n(voicing, { chord, accent: true, ...extra }),
+          r(),
+          n(voicing),
+          n(voicing),
+          r(),
+          n(voicing, { accent: true }),
+          n(voicing),
+          r(),
+        ]
+      });
+
+      // Iconic Intro / Post-Chorus / Outro Lead Riff (4 bars)
+      const introLead4 = (sectionTitle) => [
+        {
+          section: sectionTitle,
+          beats: [
+            n({ 0: '15' }, { chord: 'G/C', accent: true, tip: 'Bright Telecaster bridge-pickup lead riff! Keep ring/pinky loose for the quick B:15 bend-release.' }),
+            n({ 0: '14' }),
+            n({ 1: '15' }),
+            n({ 1: '12' }),
+            n({ 1: '15' }, { chord: 'D', accent: true }),
+            n({ 1: '15' }, { bend: 'full' }),
+            n({ 1: '15' }, { bend: 'r' }),
+            n({ 1: '12' }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            n({ 2: '14' }, { chord: 'Em7', accent: true }),
+            n({ 1: '12' }),
+            n({ 2: '14' }),
+            n({ 2: '14' }, { bend: 'full' }),
+            n({ 2: '14' }, { chord: 'Bm7', bend: 'r' }),
+            n({ 2: '12' }),
+            n({ 3: '14' }),
+            n({ 2: '12' }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            n({ 0: '15' }, { chord: 'G/C', accent: true }),
+            n({ 0: '14' }),
+            n({ 1: '15' }),
+            n({ 1: '12' }),
+            n({ 1: '15' }, { chord: 'D', accent: true }),
+            n({ 1: '15' }, { bend: 'full' }),
+            n({ 1: '15' }, { bend: 'r' }),
+            n({ 1: '12' }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            n({ 2: '14' }, { chord: 'Em7', accent: true }),
+            n({ 1: '12' }),
+            n({ 2: '14' }),
+            n({ 2: '14' }, { bend: 'full' }),
+            n({ 2: '14' }, { bend: 'r' }),
+            n({ 2: '12' }),
+            n({ 2: '12' }),
+            n({ 2: '12' }, { accent: true }),
+          ]
+        },
+      ];
+
+      // Driving Post-Chorus / Outro Hook Riff (4 bars)
+      const hookRiff4 = (sectionTitle) => [
+        {
+          section: sectionTitle,
+          beats: [
+            n({ 1: '15' }, { chord: 'G/C', accent: true, tip: 'Syncopated 3-note grouping (15-15-12) over 4/4 — accent every first B:15!' }),
+            n({ 1: '15' }),
+            n({ 2: '12' }),
+            n({ 1: '15' }, { accent: true }),
+            n({ 1: '15' }, { chord: 'D' }),
+            n({ 2: '12' }),
+            n({ 1: '15' }, { accent: true }),
+            n({ 1: '15' }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            n({ 2: '12' }, { chord: 'Em7' }),
+            n({ 1: '15' }, { accent: true }),
+            n({ 1: '15' }),
+            n({ 2: '12' }),
+            n({ 1: '15' }, { chord: 'Bm7', accent: true }),
+            n({ 1: '15' }),
+            n({ 4: '7' }, { slideUp: true, tip: 'Quick slide A:7/12 into the chromatic D-string climb' }),
+            n({ 4: '12' }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            n({ 3: '12' }, { chord: 'G/C', slideUp: true, tip: 'Chromatic climb D:12-13-14 into E-minor pentatonic bend on G:14' }),
+            n({ 3: '13' }),
+            n({ 3: '14' }),
+            n({ 2: '12' }),
+            n({ 3: '14' }, { chord: 'D' }),
+            n({ 2: '12' }),
+            n({ 2: '14' }),
+            n({ 2: '14' }, { bend: 'full', accent: true }),
+          ]
+        },
+        {
+          section: '',
+          beats: [
+            n({ 2: '14' }, { chord: 'Em7', accent: true }),
+            n({ 2: '14' }),
+            n({ 2: '14' }, { bend: 'r' }),
+            n({ 2: '12' }),
+            n({ 3: '14' }),
+            n({ 2: '12' }),
+            n({ 5: '10' }, { slideUp: true, tip: 'Low E slide 10/15 to launch back into the riff' }),
+            n({ 5: '15' }),
+          ]
+        },
+      ];
+
+      const measures = [
+        // M1-M4: Intro Lead
+        ...introLead4('Intro Lead Riff'),
+
+        // M5-M12: Verse 1
+        strumBar(C.GC, 'G/C', 'Verse 1', { tip: 'Keep ring & pinky anchored on B:3 + e:3 across G/C, G/B, Dsus4, and Em7 for that crisp Yorushika shimmer.' }),
+        strumBar(C.GB, 'G/B'),
+        strumBar(C.Dsus4, 'Dsus4'),
+        strumBar(C.Em7, 'Em7'),
+        strumBar(C.GC, 'G/C'),
+        strumBar(C.GB, 'G/B'),
+        {
+          section: '',
+          beats: [
+            n(C.GC, { chord: 'G/C', accent: true }), r(), n(C.GC), r(),
+            n(C.D, { chord: 'D', accent: true }), r(), n(C.D), r(),
+          ]
+        },
+        strumBar(C.Em7, 'Em7'),
+
+        // M13-M20: Pre-Chorus
+        strumBar(C.GC, 'G/C', 'Pre-Chorus', { pm: true, tip: 'Tight palm-muted eighth-note pulse building tension into the chorus' }),
+        strumBar(C.D, 'D', '', { pm: true }),
+        strumBar(C.Em7, 'Em7', '', { pm: true }),
+        strumBar(C.Bm7, 'Bm7', '', { pm: true }),
+        strumBar(C.GC, 'G/C'),
+        strumBar(C.Bm7, 'Bm7'),
+        strumBar(C.Em7, 'Em7'),
+        strumBar(C.Dsus4, 'Dsus4', '', { tip: 'Open up the strumming hard on Dsus4 to explode into the Chorus!' }),
+
+        // M21-M28: Chorus
+        strumBar(C.GC, 'G/C', 'Chorus ("Fukeba aoarashi")', { tip: 'Wide open, energetic down-up strumming with light Telecaster crunch' }),
+        strumBar(C.D, 'D'),
+        strumBar(C.Em7, 'Em7'),
+        strumBar(C.Bm7, 'Bm7'),
+        strumBar(C.GC, 'G/C'),
+        strumBar(C.D, 'D'),
+        {
+          section: '',
+          beats: [
+            n(C.G, { chord: 'G', accent: true }), r(), n(C.G), r(),
+            n(C.D, { chord: 'D', accent: true }), r(), n(C.D), r(),
+          ]
+        },
+        strumBar(C.Em7, 'Em7'),
+
+        // M29-M32: Post-Chorus Lead Riff
+        ...introLead4('Post-Chorus ("Do do do do!")'),
+
+        // M33-M36: Syncopated Hook & Chromatic Climb
+        ...hookRiff4('Driving Lead Hook & Outro'),
+      ];
+
+      return {
+        id: 'yorushika-matasaburo',
+        rev: 1,
+        title: 'Matasaburo (又三郎)',
+        artist: 'Yorushika (ヨルシカ)',
+        youtubeUrl: 'https://www.youtube.com/watch?v=siNFnlqtd8M',
+        timestamps: [
+          { time: '0:00', seconds: 0, label: 'Intro Riff' },
+          { time: '0:19', seconds: 19, label: 'Verse 1' },
+          { time: '0:38', seconds: 38, label: 'Pre-Chorus' },
+          { time: '0:58', seconds: 58, label: 'Chorus' },
+        ],
+        bpm: 200,
+        timeSignature: '4/4',
+        tuning: 'E A D G B E',
+        capo: 0,
+        key: 'E Minor',
+        difficulty: 'Intermediate',
+        chords: ['G/C', 'G/B', 'D', 'Dsus4', 'Em7', 'Bm7', 'G'],
+        notes: '200 BPM (or feel in half-time at 100 BPM), Standard Tuning, Capo Off, Key of Em. Tone tip: Telecaster bridge pickup (tone ~8), light-medium crunch (Gain 5, Bass 4.5, Mid 6, Treble 7, Presence 6), subtle room reverb & slap/short delay for that dry, wind-swept Yorushika bite!',
+        measures,
+      };
+    }
+
+    const DEMO_TABS = [buildFuwaFuwaTimeTab(), buildKawakiWoAmekuSoloTab(), buildMatasaburoTab()];
 
     // =========================================================================
     // 3. STATE MANAGEMENT & PERSISTENCE
