@@ -1374,207 +1374,180 @@
       const r = () => ({ notes: {} });
       const n = (notes, extra = {}) => ({ notes, ...extra });
 
-      // Chords (0=e, 1=B, 2=G, 3=D, 4=A, 5=E)
-      const C = {
-        GC:    { 4: '3', 3: '0', 2: '0', 1: '3', 0: '3' },
-        GB:    { 4: '2', 3: '0', 2: '0', 1: '3', 0: '3' },
-        D:     { 3: '0', 2: '2', 1: '3', 0: '2' },
-        Dsus4: { 3: '0', 2: '2', 1: '3', 0: '3' },
-        Em7:   { 5: '0', 4: '2', 3: '2', 2: '0', 1: '3', 0: '3' },
-        Bm7:   { 4: '2', 3: '0', 2: '2', 1: '3' },
-        G:     { 5: '3', 4: '2', 3: '0', 2: '0', 1: '3', 0: '3' },
-      };
+      // Verified Opening Riff (Bars 1–17, 0:00–0:20) from ZIIEK's TAB video:
+      // https://www.youtube.com/watch?v=3PwfDmqAwSk
+      // String indices: 0=e, 1=B, 2=G, 3=D, 4=A, 5=E
 
-      const strumBar = (voicing, chord, section = '', extra = {}) => ({
+      // Motif A (Bars 2, 4, 10) — e:15-14, B:15, G:16, B:15, B:15 full bend-release, G:16
+      const barMotifA = (section = '', { pinchHarmonic = false, tip = '' } = {}) => ({
         section,
         beats: [
-          n(voicing, { chord, accent: true, ...extra }),
-          r(),
-          n(voicing),
-          n(voicing),
-          r(),
-          n(voicing, { accent: true }),
-          n(voicing),
-          r(),
+          n({ 0: '15' }, { accent: true, ...(tip ? { tip } : {}) }),
+          n({ 0: '14' }),
+          n({ 1: '15' }),
+          n({ 2: '16' }),
+          n({ 1: '15' }),
+          n({ 1: '15' }, {
+            bend: 'full',
+            accent: true,
+            ...(pinchHarmonic ? { harmonic: true, tip: 'Pinch harmonic (PH <27>) on the B:15 full bend!' } : {}),
+          }),
+          n({ 1: '15' }, { bend: 'r' }),
+          n({ 2: '16' }),
         ]
       });
 
-      // Iconic Intro / Post-Chorus / Outro Lead Riff (4 bars)
-      const introLead4 = (sectionTitle) => [
-        {
-          section: sectionTitle,
-          beats: [
-            n({ 0: '15' }, { chord: 'G/C', accent: true, tip: 'Bright Telecaster bridge-pickup lead riff! Keep ring/pinky loose for the quick B:15 bend-release.' }),
-            n({ 0: '14' }),
-            n({ 1: '15' }),
-            n({ 1: '12' }),
-            n({ 1: '15' }, { chord: 'D', accent: true }),
-            n({ 1: '15' }, { bend: 'full' }),
-            n({ 1: '15' }, { bend: 'r' }),
-            n({ 1: '12' }),
-          ]
-        },
-        {
-          section: '',
-          beats: [
-            n({ 2: '14' }, { chord: 'Em7', accent: true }),
-            n({ 1: '12' }),
-            n({ 2: '14' }),
-            n({ 2: '14' }, { bend: 'full' }),
-            n({ 2: '14' }, { chord: 'Bm7', bend: 'r' }),
-            n({ 2: '12' }),
-            n({ 3: '14' }),
-            n({ 2: '12' }),
-          ]
-        },
-        {
-          section: '',
-          beats: [
-            n({ 0: '15' }, { chord: 'G/C', accent: true }),
-            n({ 0: '14' }),
-            n({ 1: '15' }),
-            n({ 1: '12' }),
-            n({ 1: '15' }, { chord: 'D', accent: true }),
-            n({ 1: '15' }, { bend: 'full' }),
-            n({ 1: '15' }, { bend: 'r' }),
-            n({ 1: '12' }),
-          ]
-        },
-        {
-          section: '',
-          beats: [
-            n({ 2: '14' }, { chord: 'Em7', accent: true }),
-            n({ 1: '12' }),
-            n({ 2: '14' }),
-            n({ 2: '14' }, { bend: 'full' }),
-            n({ 2: '14' }, { bend: 'r' }),
-            n({ 2: '12' }),
-            n({ 2: '12' }),
-            n({ 2: '12' }, { accent: true }),
-          ]
-        },
-      ];
+      // Motif B1 (Bars 3, 11) — G:14-16-14, G:14 full bend-release, D:17-14-17
+      const barMotifB1 = () => ({
+        section: '',
+        beats: [
+          n({ 2: '14' }),
+          n({ 2: '16' }),
+          n({ 2: '14' }),
+          n({ 2: '14' }, { bend: 'full', accent: true }),
+          n({ 2: '14' }, { bend: 'r' }),
+          n({ 3: '17' }),
+          n({ 3: '14' }),
+          n({ 3: '17' }),
+        ]
+      });
 
-      // Driving Post-Chorus / Outro Hook Riff (4 bars)
-      const hookRiff4 = (sectionTitle) => [
-        {
-          section: sectionTitle,
-          beats: [
-            n({ 1: '15' }, { chord: 'G/C', accent: true, tip: 'Syncopated 3-note grouping (15-15-12) over 4/4 — accent every first B:15!' }),
-            n({ 1: '15' }),
-            n({ 2: '12' }),
-            n({ 1: '15' }, { accent: true }),
-            n({ 1: '15' }, { chord: 'D' }),
-            n({ 2: '12' }),
-            n({ 1: '15' }, { accent: true }),
-            n({ 1: '15' }),
-          ]
-        },
-        {
-          section: '',
-          beats: [
-            n({ 2: '12' }, { chord: 'Em7' }),
-            n({ 1: '15' }, { accent: true }),
-            n({ 1: '15' }),
-            n({ 2: '12' }),
-            n({ 1: '15' }, { chord: 'Bm7', accent: true }),
-            n({ 1: '15' }),
-            n({ 4: '7' }, { slideUp: true, tip: 'Quick slide A:7/12 into the chromatic D-string climb' }),
-            n({ 4: '12' }),
-          ]
-        },
-        {
-          section: '',
-          beats: [
-            n({ 3: '12' }, { chord: 'G/C', slideUp: true, tip: 'Chromatic climb D:12-13-14 into E-minor pentatonic bend on G:14' }),
-            n({ 3: '13' }),
-            n({ 3: '14' }),
-            n({ 2: '12' }),
-            n({ 3: '14' }, { chord: 'D' }),
-            n({ 2: '12' }),
-            n({ 2: '14' }),
-            n({ 2: '14' }, { bend: 'full', accent: true }),
-          ]
-        },
-        {
-          section: '',
-          beats: [
-            n({ 2: '14' }, { chord: 'Em7', accent: true }),
-            n({ 2: '14' }),
-            n({ 2: '14' }, { bend: 'r' }),
-            n({ 2: '12' }),
-            n({ 3: '14' }),
-            n({ 2: '12' }),
-            n({ 5: '10' }, { slideUp: true, tip: 'Low E slide 10/15 to launch back into the riff' }),
-            n({ 5: '15' }),
-          ]
-        },
-      ];
+      // Motif B2 (Bars 5, 13) — G:14-16-14, G:14 full bend-release, D:17-17-17
+      const barMotifB2 = () => ({
+        section: '',
+        beats: [
+          n({ 2: '14' }),
+          n({ 2: '16' }),
+          n({ 2: '14' }),
+          n({ 2: '14' }, { bend: 'full', accent: true }),
+          n({ 2: '14' }, { bend: 'r' }),
+          n({ 3: '17' }),
+          n({ 3: '17' }),
+          n({ 3: '17' }),
+        ]
+      });
+
+      // Natural Harmonics Bar (Bars 6, 14) — let ring 5th-fret harmonics on D & G (3+3+2 feel)
+      const barHarmonicsA = (section = '') => ({
+        section,
+        beats: [
+          n({ 3: '5' }, { harmonic: true, accent: true, tip: 'Let ring! 5th-fret natural harmonics on D and G strings (3+3+2 grouping).' }),
+          n({ 3: '5' }, { harmonic: true }),
+          n({ 2: '5' }, { harmonic: true, accent: true }),
+          n({ 3: '5' }, { harmonic: true }),
+          n({ 3: '5' }, { harmonic: true }),
+          n({ 2: '5' }, { harmonic: true, accent: true }),
+          n({ 3: '5' }, { harmonic: true }),
+          n({ 3: '5' }, { harmonic: true }),
+        ]
+      });
 
       const measures = [
-        // M1-M4: Intro Lead
-        ...introLead4('Intro Lead Riff'),
+        // Bar 1: Whole rest (4/4, 200 BPM, dist. guit.)
+        {
+          section: 'Intro (Count-in)',
+          beats: [r(), r(), r(), r(), r(), r(), r(), r()],
+        },
 
-        // M5-M12: Verse 1
-        strumBar(C.GC, 'G/C', 'Verse 1', { tip: 'Keep ring & pinky anchored on B:3 + e:3 across G/C, G/B, Dsus4, and Em7 for that crisp Yorushika shimmer.' }),
-        strumBar(C.GB, 'G/B'),
-        strumBar(C.Dsus4, 'Dsus4'),
-        strumBar(C.Em7, 'Em7'),
-        strumBar(C.GC, 'G/C'),
-        strumBar(C.GB, 'G/B'),
+        // Bars 2–5: Opening Lead Riff — First Pass
+        barMotifA('Opening Riff (Part 1)', { tip: '200 BPM, Standard Tuning, distorted bridge pickup. Quick quarter-note full bend & release on B:15.' }),
+        barMotifB1(),
+        barMotifA(),
+        barMotifB2(),
+
+        // Bars 6–7: 5th-Fret Natural Harmonics + D-string Slide (7/12)
+        barHarmonicsA('Harmonics & Climb'),
         {
           section: '',
           beats: [
-            n(C.GC, { chord: 'G/C', accent: true }), r(), n(C.GC), r(),
-            n(C.D, { chord: 'D', accent: true }), r(), n(C.D), r(),
+            n({ 2: '5' }, { harmonic: true, accent: true }),
+            n({ 3: '5' }, { harmonic: true }),
+            n({ 3: '5' }, { harmonic: true }),
+            n({ 2: '5' }, { harmonic: true, accent: true }),
+            n({ 3: '5' }, { harmonic: true }),
+            n({ 3: '7' }, { slideUp: true, tip: 'Slide D:7/12 into the palm-muted chromatic climb.' }),
+            r(),
+            n({ 3: '12' }),
           ]
         },
-        strumBar(C.Em7, 'Em7'),
 
-        // M13-M20: Pre-Chorus
-        strumBar(C.GC, 'G/C', 'Pre-Chorus', { pm: true, tip: 'Tight palm-muted eighth-note pulse building tension into the chorus' }),
-        strumBar(C.D, 'D', '', { pm: true }),
-        strumBar(C.Em7, 'Em7', '', { pm: true }),
-        strumBar(C.Bm7, 'Bm7', '', { pm: true }),
-        strumBar(C.GC, 'G/C'),
-        strumBar(C.Bm7, 'Bm7'),
-        strumBar(C.Em7, 'Em7'),
-        strumBar(C.Dsus4, 'Dsus4', '', { tip: 'Open up the strumming hard on Dsus4 to explode into the Chorus!' }),
-
-        // M21-M28: Chorus
-        strumBar(C.GC, 'G/C', 'Chorus ("Fukeba aoarashi")', { tip: 'Wide open, energetic down-up strumming with light Telecaster crunch' }),
-        strumBar(C.D, 'D'),
-        strumBar(C.Em7, 'Em7'),
-        strumBar(C.Bm7, 'Bm7'),
-        strumBar(C.GC, 'G/C'),
-        strumBar(C.D, 'D'),
+        // Bar 8: Palm-Muted Chromatic Climb (D:12-13-14 -> G:12 -> D:14 -> G:12-14-14)
         {
           section: '',
           beats: [
-            n(C.G, { chord: 'G', accent: true }), r(), n(C.G), r(),
-            n(C.D, { chord: 'D', accent: true }), r(), n(C.D), r(),
+            n({ 3: '12' }, { pm: true, tip: 'Palm mute the D:12-13-14 chromatic climb, then open up into the G:14 bends.' }),
+            n({ 3: '13' }, { pm: true }),
+            n({ 3: '14' }, { pm: true }),
+            n({ 2: '12' }),
+            n({ 3: '14' }),
+            n({ 2: '12' }),
+            n({ 2: '14' }),
+            n({ 2: '14' }, { accent: true }),
           ]
         },
-        strumBar(C.Em7, 'Em7'),
 
-        // M29-M32: Post-Chorus Lead Riff
-        ...introLead4('Post-Chorus ("Do do do do!")'),
+        // Bar 9: Repeated Full Bends on G:14 -> Pull-off to G:12 -> D:14 -> G:12
+        {
+          section: '',
+          beats: [
+            n({ 2: '14' }, { bend: 'full', tip: 'Hold G:14 bent up a full step and re-pick on beats 1+, 2, 2+, then release & pull-off to G:12.' }),
+            n({ 2: '14' }, { bend: 'full', accent: true }),
+            n({ 2: '14' }, { bend: 'full' }),
+            n({ 2: '14' }, { bend: 'full', accent: true }),
+            n({ 2: '14' }, { bend: 'r' }),
+            n({ 2: '12' }, { po: true }),
+            n({ 3: '14' }),
+            n({ 2: '12' }),
+          ]
+        },
 
-        // M33-M36: Syncopated Hook & Chromatic Climb
-        ...hookRiff4('Driving Lead Hook & Outro'),
+        // Bars 10–13: Opening Lead Riff — Second Pass (with Pinch Harmonic on Bar 12)
+        barMotifA('Opening Riff (Part 2)'),
+        barMotifB1(),
+        barMotifA('', { pinchHarmonic: true }),
+        barMotifB2(),
+
+        // Bars 14–15: 5th-Fret Natural Harmonics + A-string Slide (5/10)
+        barHarmonicsA('Harmonics & Octave Ring-Out'),
+        {
+          section: '',
+          beats: [
+            n({ 2: '5' }, { harmonic: true, accent: true }),
+            n({ 3: '5' }, { harmonic: true }),
+            n({ 3: '5' }, { harmonic: true }),
+            n({ 2: '5' }, { harmonic: true, accent: true }),
+            n({ 3: '5' }, { harmonic: true }),
+            n({ 4: '5' }, { slideUp: true, tip: 'Slide A:5/10 up into the sustained G octave dyad (A:10 + G:12).' }),
+            r(),
+            n({ 4: '10' }),
+          ]
+        },
+
+        // Bars 16–17: Sustained G Octave Dyad (A:10 + G:12) ringing out into Verse 1
+        {
+          section: '',
+          beats: [
+            n({ 4: '10', 2: '12' }, { accent: true, tip: 'Let the G octave (A:10 + G:12) ring across Bars 16–17 into Verse 1.' }),
+            r(), r(), r(), r(), r(), r(), r(),
+          ]
+        },
+        {
+          section: '',
+          beats: [r(), r(), r(), r(), r(), r(), r(), r()],
+        },
       ];
 
       return {
         id: 'yorushika-matasaburo',
-        rev: 2,
-        title: 'Matasaburo (又三郎)',
-        artist: 'Yorushika (ヨルシカ)',
+        rev: 3,
+        title: 'Matasaburo (又三郎) — Opening Riff',
+        artist: 'Yorushika (ヨルシカ) / ZIIEK TAB',
         youtubeUrl: 'https://www.youtube.com/watch?v=3PwfDmqAwSk',
         timestamps: [
-          { time: '0:00', seconds: 0, label: 'Intro Riff' },
-          { time: '0:19', seconds: 19, label: 'Verse 1' },
-          { time: '0:38', seconds: 38, label: 'Pre-Chorus' },
-          { time: '0:58', seconds: 58, label: 'Chorus' },
+          { time: '0:00', seconds: 0, label: 'Opening Riff (Part 1)' },
+          { time: '0:05', seconds: 5, label: 'Harmonics & Climb' },
+          { time: '0:11', seconds: 11, label: 'Opening Riff (Part 2)' },
+          { time: '0:16', seconds: 16, label: 'Octave Ring-Out' },
         ],
         bpm: 200,
         timeSignature: '4/4',
@@ -1582,8 +1555,8 @@
         capo: 0,
         key: 'E Minor',
         difficulty: 'Intermediate',
-        chords: ['G/C', 'G/B', 'D', 'Dsus4', 'Em7', 'Bm7', 'G'],
-        notes: '200 BPM (or feel in half-time at 100 BPM), Standard Tuning, Capo Off, Key of Em. Tone tip: Telecaster bridge pickup (tone ~8), light-medium crunch (Gain 5, Bass 4.5, Mid 6, Treble 7, Presence 6), subtle room reverb & slap/short delay for that dry, wind-swept Yorushika bite!',
+        chords: ['Em7', 'G'],
+        notes: 'Verified Opening Riff (Bars 1–17, 0:00–0:20) from ZIIEK\'s cover. 200 BPM, Standard Tuning, Capo Off, distorted bridge pickup. Key spots: quick full bend-and-release on B:15 & G:14, 5th-fret natural harmonics on D & G (let ring), palm-muted D:12-13-14 climb into repeated G:14 full bends, pinch harmonic on Bar 12 B:15 bend, and A:5/10 slide into the G octave ring-out (A:10 + G:12).',
         measures,
       };
     }
